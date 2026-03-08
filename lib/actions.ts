@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { MediaEntry, MediaStatusHistory } from '@/lib/database.types'
 import { revalidatePath } from 'next/cache'
 import { normalizeLanguage } from '@/lib/language-utils'
+import type { CreateEntryInput as DomainCreateEntryInput } from '@analytics/domain'
 
 /** Revalidate all common paths after data mutations */
 function revalidateAll() {
@@ -27,7 +28,7 @@ export interface UniqueFieldValues {
   languages: string[]
 }
 
-export type CreateEntryInput = Partial<Omit<MediaEntry, 'id' | 'created_at' | 'updated_at'>> & { title: string }
+export type CreateEntryInput = DomainCreateEntryInput
 
 export async function createEntry(data: CreateEntryInput): Promise<ActionResponse<MediaEntry>> {
   try {
@@ -602,4 +603,3 @@ export async function normalizeAllMediaLanguages(): Promise<
     }
   }
 }
-

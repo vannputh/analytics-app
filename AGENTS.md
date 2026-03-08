@@ -1,60 +1,142 @@
 # Agent Guidelines
 
-## Modular Architecture & Code Organization
+## Mission
+
+- This repo is migrating to an **Expo SDK 54, Expo Router, native-first application**.
+- The target end state is **Expo-only**: native screens, Expo API routes for secret-bearing server logic, and no remaining Next.js runtime dependency.
+- **Apple Human Interface Guidelines** are the top product constraint. When tradeoffs appear, prefer the option that produces a more native iOS experience.
+
+## Primary Development Goal
+
+- Preserve the existing **Supabase database, RLS, storage layout, domain types, feature behavior, and business rules** while replacing Next.js and browser-specific bindings.
+- Migrate in phases, but every change should move the repo toward:
+  - `app/` for Expo Router routes and Expo API routes
+  - `features/` for domain-oriented native UI
+  - `packages/domain` for portable pure logic and types
+  - `packages/data` for repositories, Supabase access, and API clients
+  - `packages/hooks` for framework-light hooks that avoid Next coupling
+
+## Architecture Rules
 
 - **Favor composition over monoliths**
-  - **Small modules**: Keep files focused on a single responsibility (feature, domain, or UI concern).
-  - **Stable interfaces**: Export minimal, well‑named public APIs from each module; avoid leaking implementation details.
-  - **Layered architecture**: Clearly separate UI, application/services, and data layers. Avoid crossing layers directly (e.g., UI → DB).
+  - Keep files focused on one responsibility.
+  - Export small, stable public APIs.
+  - Separate UI, application/data access, and pure domain logic.
 
-- **Domain‑oriented structure**
-  - **Group by feature/domain** (e.g., `media`, `reviews`, `auth`) rather than only by technical type (`components`, `utils`).
-  - **Colocate code** that changes together: components, hooks, tests, and styles for a feature should live near each other.
-  - **Shared modules**: Extract truly cross‑cutting utilities into shared packages/modules, but keep them lean to avoid a "god utils" folder.
+- **Organize by domain**
+  - Group code by feature such as `media`, `food`, `auth`, `analytics`, `admin`.
+  - Colocate screens, components, hooks, tests, and styles that change together.
+  - Keep shared packages lean and purposeful.
 
-- **Clear boundaries & dependencies**
-  - **Dependency direction**: Lower‑level modules must not depend on higher‑level ones (e.g., `core` should not import from `features`).
-  - **Interfaces / types**: Use shared types/interfaces at the boundaries between layers and domains.
-  - **No circular imports**: If two modules depend on each other, refactor to introduce a third abstraction they can both use.
+- **Respect dependency direction**
+  - `packages/domain` must stay pure and portable.
+  - `packages/data` may depend on `packages/domain`.
+  - `packages/hooks` may depend on `packages/domain` and `packages/data`.
+  - Expo route files and feature UI may depend on all shared packages.
+  - Lower-level modules must not depend on feature UI or Expo routes.
 
-## Best Practices for Agents in This Repo
+- **No circular imports**
+  - If two modules want each other, introduce a third abstraction.
 
-- **Respect project tooling & constraints**
-  - **Package manager**: Use `bun` and `bunx` (not `npm`, `npx`, `yarn`, or `pnpm`) for scripts, installs, and code generation.
-  - **Environment files**: **Never** touch or modify `.env`, `.env.local`, or any other secrets files.
-  - **Do not run the application** unless the user explicitly instructs otherwise (tests or builds may still be allowed if requested).
+## Expo-First Rules
 
-- **Incremental, safe changes**
-  - **Read before write**: Always read a file before editing it, and make the minimal necessary diff.
-  - **Keep changes small**: Prefer focused, composable edits over large rewrites unless the user asks for a refactor.
-  - **Preserve behavior**: When refactoring for modularity, keep external APIs stable unless the user asks to change them.
+- **Framework**
+  - Prefer Expo Router conventions and native navigation primitives.
+  - Use Expo API routes for privileged server logic that requires secrets or service-role access.
+  - Use direct Supabase access from native for user-scoped CRUD where RLS already protects data.
 
-- **API & data‑flow design**
-  - **Pure functions where possible**: Business logic should be testable without I/O or framework dependencies.
-  - **Explicit inputs/outputs**: Avoid hidden global state; pass what a function needs via parameters and return structured results.
-  - **Error handling**: Fail fast with clear errors at boundaries, and centralize error translation/logging where practical.
+- **Native UI**
+  - Prefer native components over web-style abstractions.
+  - Use native tabs, native stacks, native search bars, native sheets, native pickers, native segmented controls, and SF Symbols where appropriate.
+  - Preserve the mobile-web visual character only when it does not conflict with iOS conventions.
+  - Large titles, safe areas, touch targets, keyboard handling, haptics, and dynamic type should be treated as first-class product requirements.
 
-- **Testing & reliability**
-  - **Test close to the code**: Colocate unit and integration tests with the modules they cover.
-  - **Prefer deterministic tests**: Avoid real network or time dependence where possible; use mocks/fakes for external systems.
-  - **Guard critical paths**: Add or update tests when touching authentication, authorization, persistence, or data migration logic.
+- **Styling**
+  - Follow Apple HIG first.
+  - Avoid porting Tailwind class strings directly into React Native.
+  - Prefer clear system spacing, grouped surfaces, continuous corners, and platform-aware color/material choices.
 
-- **Performance & scalability**
-  - **Avoid premature optimization**: Write clear code first, then optimize based on real bottlenecks.
-  - **Chunk work**: For heavy computations or large payloads, consider batching, streaming, or pagination.
-  - **Minimize duplication**: Extract shared logic when you see the same pattern three or more times, but only when the abstraction is clear.
+- **Screen structure**
+  - In Expo routes, the first child should usually be a `ScrollView`, `FlatList`, or `SectionList` with automatic inset behavior.
+  - Prefer route-level titles in the navigation stack over custom in-page page titles.
 
-- **Documentation & clarity**
-  - **Prefer self‑documenting code**: Use descriptive names for functions, variables, and modules over comments that repeat the obvious.
-  - **Explain non‑obvious decisions**: Add short comments or README sections for constraints, invariants, or surprising trade‑offs.
-  - **Update docs with behavior**: When changing behavior or public APIs, update any relevant README/rules/agent docs in the same PR.
+## Migration Rules
 
-## Next.js 16 Proxy Convention
+- **Extract before rewriting**
+  - Before rebuilding a feature screen, extract portable domain logic, data access, and reusable hook state from Next-specific modules.
+  - Replace `next/navigation`, `next/cache`, `next/image`, server actions, DOM APIs, and other web-only dependencies with shared abstractions or native implementations.
 
-This project uses **Next.js 16**, which deprecated the `middleware` file convention in favor of `proxy`.
+- **Preserve behavior**
+  - Keep database writes, validation rules, filter semantics, metrics calculations, and feature outcomes stable unless the user asks for behavior changes.
 
-- **File:** Use `proxy.ts` at the project root (not `middleware.ts`)
-- **Function:** Export a function named `proxy` (not `middleware`)
-- **Config:** The `config` export with `matcher` works the same way as before
+- **Clean up after parity**
+  - When native parity is achieved for a web-specific file or flow, remove or reduce the superseded Next.js implementation in the same PR when safe.
+  - Do not keep duplicate implementations longer than necessary.
+  - Record removals and remaining legacy surfaces in `docs/phase.md`.
 
-The rename clarifies that this feature acts as a network-layer proxy at the request boundary, not Express-style middleware. It also addresses security concerns (CVE-2025-29927) related to authentication bypass under high load when using the previous middleware convention at the Edge Runtime.
+- **Temporary Next.js guidance**
+  - Any remaining Next.js files are migration scaffolding only.
+  - Scope Next-specific changes to legacy compatibility work; do not treat Next.js as the default architectural direction for new work.
+
+## Tooling And Safety
+
+- **Package manager**
+  - Use `bun` and `bunx` only. Do not use `npm`, `npx`, `yarn`, or `pnpm`.
+
+- **Secrets**
+  - Never modify `.env`, `.env.local`, or any secrets file.
+
+- **Read before write**
+  - Always inspect a file before editing it.
+  - Keep diffs as small as possible while still moving the migration forward.
+
+- **Application execution**
+  - Do not run the application unless the user explicitly asks for it.
+  - Tests, builds, typechecks, and static validation are allowed when relevant.
+
+- **Incremental changes**
+  - Prefer migration scaffolding and narrow extractions over broad rewrites.
+  - Keep the repo buildable whenever reasonably possible.
+
+## Data And API Design
+
+- **Pure logic first**
+  - Business logic should be testable without Expo, Next.js, or DOM APIs.
+
+- **Explicit interfaces**
+  - Pass dependencies through repository or service boundaries instead of hiding them in globals.
+
+- **Auth and privileged operations**
+  - User-scoped data operations should prefer direct Supabase access.
+  - Service-role logic, AI providers, metadata providers, Google Places, and admin workflows should live behind Expo API routes or clearly separated privileged services.
+
+- **Uploads**
+  - Prefer direct storage uploads or signed-upload flows over server-proxy upload endpoints unless a concrete technical constraint requires otherwise.
+
+## Testing Expectations
+
+- Add or update tests when touching:
+  - authentication
+  - authorization
+  - persistence
+  - analytics calculations
+  - data normalization
+  - migration-critical repositories
+
+- Prefer:
+  - unit tests for `packages/domain`
+  - repository/service tests for `packages/data`
+  - hook tests for `packages/hooks`
+  - native screen tests for critical Expo flows
+
+## Documentation
+
+- Keep `docs/phase.md` current as the migration ledger.
+- When changing migration status, update:
+  - phase status
+  - parity state
+  - route/API mapping
+  - cleanup notes if legacy files were removed
+
+- Prefer self-documenting code.
+- Add short comments only when the reasoning is not obvious.

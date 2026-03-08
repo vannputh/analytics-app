@@ -49,7 +49,7 @@ export function ProfileDropdown({ isAdmin }: ProfileDropdownProps) {
     if (error) {
       toast.error("Failed to logout")
     } else {
-      router.push("/login")
+      router.push("/")
       router.refresh()
     }
   }
