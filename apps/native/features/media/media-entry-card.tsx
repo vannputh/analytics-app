@@ -1,10 +1,11 @@
-import { Pressable, Text, View } from "react-native"
+import { PlatformColor, Pressable, Text, View } from "react-native"
 
 import { Image } from "expo-image"
 
 import { formatDate, getPlaceholderPoster, getTimeTaken, type MediaEntry } from "@analytics/domain"
 
-import { MediaSurface } from "@/features/media/media-surface"
+import { AdaptiveGlass } from "@/components/adaptive-glass"
+import { Symbol } from "@/components/symbol"
 import type { MediaDisplayPreferences } from "@/features/media/media-types"
 import {
   MEDIA_CARD_BORDER,
@@ -12,10 +13,13 @@ import {
   MEDIA_CARD_SELECTED_BORDER,
   MEDIA_CARD_SELECTED_SHADOW,
   MEDIA_CARD_SHADOW,
-  MEDIA_MUTED_SURFACE,
   MEDIA_PRIMARY_TINT,
+  MEDIA_SOFT_TINT,
 } from "@/features/media/media-ui"
-import { Symbol } from "@/components/symbol"
+
+const CARD_HEIGHT = 190
+// Glass panel starts this many points from the left edge — poster bleeds behind the overlap
+const GLASS_LEFT = 118
 
 function renderMetaLabel(entry: MediaEntry) {
   if (entry.status === "Finished") {
@@ -33,18 +37,22 @@ function renderMetaLabel(entry: MediaEntry) {
   return "No date recorded"
 }
 
-function MetaPill({ label }: { label: string }) {
+// Plain frosted pill — avoids double-blur inside the glass panel
+function StatusChip({ label }: { label: string }) {
   return (
     <View
       style={{
+        alignSelf: "flex-start",
         borderRadius: 999,
         borderCurve: "continuous",
         paddingHorizontal: 10,
-        paddingVertical: 6,
-        backgroundColor: MEDIA_MUTED_SURFACE,
+        paddingVertical: 5,
+        backgroundColor: "rgba(255,255,255,0.20)",
+        borderWidth: 0.5,
+        borderColor: "rgba(255,255,255,0.40)",
       }}
     >
-      <Text selectable numberOfLines={1} style={{ fontSize: 12, fontWeight: "600", color: "#0F172A" }}>
+      <Text selectable numberOfLines={1} style={{ fontSize: 12, fontWeight: "600", color: PlatformColor("label") }}>
         {label}
       </Text>
     </View>
@@ -62,8 +70,8 @@ function SelectionBadge({ selected }: { selected: boolean }) {
         alignItems: "center",
         justifyContent: "center",
         borderWidth: selected ? 0 : 1.5,
-        borderColor: selected ? MEDIA_PRIMARY_TINT : "#94A3B8",
-        backgroundColor: selected ? MEDIA_PRIMARY_TINT : "transparent",
+        borderColor: selected ? MEDIA_PRIMARY_TINT : "rgba(255,255,255,0.34)",
+        backgroundColor: selected ? MEDIA_PRIMARY_TINT : "rgba(255,255,255,0.12)",
       }}
     >
       {selected ? <Symbol name="checkmark" size={12} tintColor="#FFFFFF" weight="semibold" /> : null}
@@ -86,12 +94,15 @@ export function MediaEntryCard({
   selected?: boolean
   selectionMode?: boolean
 }) {
-  const summaryParts = [
-    displayPreferences.showMedium ? entry.medium : null,
-    displayPreferences.showType ? entry.type : null,
-    displayPreferences.showPlatform ? entry.platform : null,
-  ].filter(Boolean)
   const timeTaken = getTimeTaken(entry.time_taken, entry.start_date, entry.finish_date)
+
+  const ratingLine = [
+    displayPreferences.showAverageRating && entry.average_rating ? `Avg ${entry.average_rating}/10` : null,
+    entry.my_rating ? `${entry.my_rating}/10` : null,
+    displayPreferences.showTimeTaken && timeTaken ? timeTaken : null,
+  ]
+    .filter(Boolean)
+    .join("  ·  ")
 
   return (
     <Pressable
@@ -99,94 +110,87 @@ export function MediaEntryCard({
       onLongPress={onToggleSelection}
       onPress={selectionMode ? onToggleSelection : onPress}
       style={{
+        height: CARD_HEIGHT,
         borderRadius: MEDIA_CARD_RADIUS,
         borderCurve: "continuous",
+        overflow: "hidden",
+        borderWidth: 1,
+        borderColor: selected ? MEDIA_CARD_SELECTED_BORDER : MEDIA_CARD_BORDER,
+        boxShadow: selected ? MEDIA_CARD_SELECTED_SHADOW : MEDIA_CARD_SHADOW,
       }}
     >
-      <MediaSurface
+      {/* Poster fills entire card background — bleeds behind the glass panel */}
+      {entry.poster_url ? (
+        <Image
+          source={entry.poster_url}
+          style={{ position: "absolute", width: "100%", height: "100%" }}
+          contentFit="cover"
+        />
+      ) : (
+        <AdaptiveGlass
+          style={{
+            position: "absolute",
+            width: "100%",
+            height: "100%",
+            alignItems: "flex-start",
+            justifyContent: "center",
+            paddingLeft: 20,
+            backgroundColor: MEDIA_SOFT_TINT,
+          }}
+        >
+          <Text selectable style={{ fontSize: 64 }}>
+            {getPlaceholderPoster(entry.type)}
+          </Text>
+        </AdaptiveGlass>
+      )}
+
+      {/* Glass content panel — overlaps poster on left edge for the bleed-through effect */}
+      <AdaptiveGlass
         style={{
-          gap: 14,
-          padding: 14,
-          borderRadius: MEDIA_CARD_RADIUS,
-          borderCurve: "continuous",
-          borderColor: selected ? MEDIA_CARD_SELECTED_BORDER : MEDIA_CARD_BORDER,
-          boxShadow: selected ? MEDIA_CARD_SELECTED_SHADOW : MEDIA_CARD_SHADOW,
+          position: "absolute",
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: GLASS_LEFT,
+          paddingHorizontal: 14,
+          paddingVertical: 14,
+          gap: 9,
+          justifyContent: "center",
+          borderLeftWidth: 0.5,
+          borderLeftColor: "rgba(255,255,255,0.28)",
         }}
+        blurTint="systemThinMaterial"
+        blurIntensity={88}
       >
-        <View style={{ flexDirection: "row", gap: 14 }}>
-          <View
-            style={{
-              width: 74,
-              height: 106,
-              borderRadius: 18,
-              borderCurve: "continuous",
-              overflow: "hidden",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "#E2E8F0",
-            }}
-          >
-            {entry.poster_url ? (
-              <Image source={entry.poster_url} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-            ) : (
-              <Text selectable style={{ fontSize: 28 }}>
-                {getPlaceholderPoster(entry.type)}
-              </Text>
-            )}
-          </View>
+        <Text
+          selectable
+          numberOfLines={2}
+          style={{ fontSize: 15, fontWeight: "600", color: PlatformColor("label"), lineHeight: 20 }}
+        >
+          {entry.title}
+        </Text>
 
-          <View style={{ flex: 1, gap: 10 }}>
-            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text selectable numberOfLines={2} style={{ fontSize: 17, fontWeight: "700", color: "#0F172A" }}>
-                  {entry.title}
-                </Text>
-                <Text selectable numberOfLines={2} style={{ fontSize: 14, lineHeight: 20, color: "#475569" }}>
-                  {summaryParts.length > 0 ? summaryParts.join(" • ") : "No classification details"}
-                </Text>
-              </View>
+        <StatusChip label={entry.status ?? "Uncategorized"} />
 
-              {selectionMode || selected ? <SelectionBadge selected={selected} /> : null}
-            </View>
+        {displayPreferences.showDates ? (
+          <Text selectable numberOfLines={1} style={{ fontSize: 12, color: PlatformColor("secondaryLabel") }}>
+            {renderMetaLabel(entry)}
+          </Text>
+        ) : null}
 
-            <View
-              style={{
-                alignSelf: "flex-start",
-                borderRadius: 999,
-                borderCurve: "continuous",
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                backgroundColor: MEDIA_MUTED_SURFACE,
-              }}
-            >
-              <Text
-                selectable
-                numberOfLines={1}
-                style={{ fontSize: 12, fontWeight: "700", color: "#334155" }}
-              >
-                {entry.status ?? "Uncategorized"}
-              </Text>
-            </View>
+        {ratingLine ? (
+          <Text selectable numberOfLines={1} style={{ fontSize: 12, color: PlatformColor("tertiaryLabel") }}>
+            {ratingLine}
+          </Text>
+        ) : null}
+      </AdaptiveGlass>
 
-            {displayPreferences.showDates ? (
-              <Text selectable numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: "#64748B" }}>
-                {renderMetaLabel(entry)}
-              </Text>
-            ) : null}
-          </View>
+      {/* Selection badge */}
+      {selectionMode || selected ? (
+        <View pointerEvents="none" style={{ position: "absolute", top: 12, right: 12 }}>
+          <SelectionBadge selected={selected} />
         </View>
-
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {entry.my_rating ? <MetaPill label={`Rating ${entry.my_rating}/10`} /> : null}
-          {displayPreferences.showAverageRating && entry.average_rating ? (
-            <MetaPill label={`Avg ${entry.average_rating}/10`} />
-          ) : null}
-          {displayPreferences.showTimeTaken && timeTaken ? <MetaPill label={timeTaken} /> : null}
-          {displayPreferences.showLanguage && entry.language?.[0] ? (
-            <MetaPill label={entry.language[0]} />
-          ) : null}
-        </View>
-      </MediaSurface>
+      ) : null}
     </Pressable>
   )
 }

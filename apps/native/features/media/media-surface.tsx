@@ -4,8 +4,8 @@ import { AdaptiveGlass } from "@/components/adaptive-glass"
 import {
   MEDIA_CARD_BACKGROUND,
   MEDIA_CARD_BORDER,
-  MEDIA_CARD_RADIUS,
   MEDIA_CARD_SHADOW,
+  MEDIA_CARD_RADIUS,
 } from "@/features/media/media-ui"
 
 export function MediaSurface({
@@ -30,10 +30,10 @@ export function MediaSurface({
       padding,
       borderRadius: MEDIA_CARD_RADIUS,
       borderCurve: "continuous",
-      borderWidth: glass ? 0 : 1,
+      borderWidth: 1,
       borderColor: MEDIA_CARD_BORDER,
-      backgroundColor: glass ? undefined : MEDIA_CARD_BACKGROUND,
-      boxShadow: shadow && !glass ? MEDIA_CARD_SHADOW : undefined,
+      backgroundColor: glass ? "transparent" : MEDIA_CARD_BACKGROUND,
+      boxShadow: shadow ? MEDIA_CARD_SHADOW : undefined,
     },
     style,
   ]

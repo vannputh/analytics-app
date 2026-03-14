@@ -1,4 +1,4 @@
-import { PlatformColor, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native"
+import { Platform, PlatformColor, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native"
 
 import * as Haptics from "expo-haptics"
 import { Image } from "expo-image"
@@ -11,27 +11,9 @@ import {
   MEDIA_CARD_BORDER,
   MEDIA_CARD_RADIUS,
   MEDIA_CARD_SHADOW,
+  MEDIA_SOFT_TINT,
 } from "@/features/media/media-ui"
 
-function formatMonthDay(date: string | null | undefined) {
-  if (!date) {
-    return "No date"
-  }
-
-  try {
-    const parsed = new Date(date)
-    if (Number.isNaN(parsed.getTime())) {
-      return "No date"
-    }
-
-    return parsed.toLocaleDateString("en-US", {
-      day: "numeric",
-      month: "short",
-    })
-  } catch {
-    return "No date"
-  }
-}
 
 function GlassChip({ label }: { label: string }) {
   return (
@@ -69,10 +51,8 @@ function WatchingStripCard({
   const progressValue = hasEpisodeCount
     ? Math.max(0, Math.min(1, episodesWatched / (totalEpisodes ?? 1)))
     : 0
-  const progressPercentLabel = hasEpisodeCount ? `${Math.round(progressValue * 100)}%` : "--"
-  const overlayTimestamp = entry.last_watched_at ? formatRelativeTime(entry.last_watched_at) : "No recent watch date"
-  const footerDateLabel = formatMonthDay(entry.last_watched_at)
-  const actionLabel = hasEpisodeCount ? "Add Progress" : "Update"
+  const progressPercentLabel = hasEpisodeCount ? `${Math.round(progressValue * 100)}%` : null
+  const overlayTimestamp = entry.last_watched_at ? formatRelativeTime(entry.last_watched_at) : "No recent watch"
 
   return (
     <View
@@ -85,7 +65,7 @@ function WatchingStripCard({
         borderWidth: 1,
         borderColor: MEDIA_CARD_BORDER,
         boxShadow: MEDIA_CARD_SHADOW,
-        backgroundColor: "#E2E8F0",
+        backgroundColor: "transparent",
       }}
     >
       {/* Full-height poster */}
@@ -97,18 +77,19 @@ function WatchingStripCard({
         {entry.poster_url ? (
           <Image source={entry.poster_url} style={{ width: "100%", height: "100%" }} contentFit="cover" />
         ) : (
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <AdaptiveGlass style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: MEDIA_SOFT_TINT }}>
             <Text selectable style={{ fontSize: 96 }}>
               {getPlaceholderPoster(entry.type)}
             </Text>
-          </View>
+          </AdaptiveGlass>
         )}
       </Pressable>
 
-      {/* Season chip — top left */}
-      {entry.season ? (
-        <View style={{ position: "absolute", top: 16, left: 16, flexDirection: "row", gap: 8 }}>
-          <GlassChip label={entry.season} />
+      {/* Top chips row */}
+      {(entry.season || hasEpisodeCount) ? (
+        <View style={{ position: "absolute", top: 16, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          {entry.season ? <GlassChip label={`Season ${entry.season.replace(/\s*season$/i, "")}`} /> : <View />}
+          {hasEpisodeCount ? <GlassChip label={`${episodesWatched}/${totalEpisodes}`} /> : null}
         </View>
       ) : null}
 
@@ -116,62 +97,55 @@ function WatchingStripCard({
       <AdaptiveGlass
         style={{
           position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          padding: 18,
-          gap: 14,
-          borderTopLeftRadius: 0,
-          borderTopRightRadius: 0,
+          left: 8,
+          right: 8,
+          bottom: 8,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+          gap: 8,
+          borderRadius: 18,
+          borderCurve: "continuous",
         }}
-        blurTint="systemThinMaterial"
-        blurIntensity={90}
+        blurTint="systemUltraThinMaterial"
+        blurIntensity={62}
       >
-        {/* Title + timestamp */}
-        <View style={{ gap: 8 }}>
+        {/* Title + add button row */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Text
             selectable
-            numberOfLines={2}
-            style={{ fontSize: 19, lineHeight: 24, fontWeight: "800", color: PlatformColor("label") }}
+            numberOfLines={1}
+            style={{ flex: 1, fontSize: 15, fontWeight: "600", color: PlatformColor("label") }}
           >
             {entry.title}
           </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Symbol name="clock" size={13} tintColor={PlatformColor("secondaryLabel")} />
-            <Text
-              selectable
-              numberOfLines={1}
-              style={{ fontSize: 12, lineHeight: 16, color: PlatformColor("secondaryLabel") }}
+          <AdaptiveGlass
+            isInteractive
+            blurTint="systemChromeMaterialDark"
+            style={{ borderRadius: 999, width: 32, height: 32, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add progress"
+              onPress={() => {
+                void Haptics.selectionAsync()
+                void onIncrement()
+              }}
+              style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
             >
-              {overlayTimestamp}
-            </Text>
-          </View>
+              <Symbol name="plus" size={14} tintColor="white" weight="semibold" />
+            </Pressable>
+          </AdaptiveGlass>
         </View>
 
-        {/* Progress bar */}
-        <View style={{ gap: 7 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text selectable style={{ fontSize: 12, fontWeight: "600", color: PlatformColor("secondaryLabel") }}>
-              Progress
-            </Text>
-            <Text
-              selectable
-              style={{
-                fontSize: 12,
-                fontWeight: "700",
-                color: PlatformColor("secondaryLabel"),
-                fontVariant: ["tabular-nums"],
-              }}
-            >
-              {progressPercentLabel}
-            </Text>
-          </View>
+        {/* Progress bar + percentage */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View
             style={{
+              flex: 1,
               height: 4,
               borderRadius: 999,
               overflow: "hidden",
-              backgroundColor: "rgba(128,128,128,0.25)",
+              backgroundColor: "rgba(128,128,128,0.22)",
             }}
           >
             <View
@@ -180,46 +154,37 @@ function WatchingStripCard({
                 height: "100%",
                 borderRadius: 999,
                 backgroundColor: PlatformColor("label"),
+                opacity: 0.7,
               }}
             />
           </View>
-        </View>
-
-        {/* Footer row: last watched + Add Progress button */}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <View style={{ flex: 1, gap: 1 }}>
-            <Text selectable style={{ fontSize: 11, fontWeight: "600", color: PlatformColor("tertiaryLabel") }}>
-              Last watched
-            </Text>
-            <Text selectable style={{ fontSize: 15, fontWeight: "700", color: PlatformColor("label") }}>
-              {footerDateLabel}
-            </Text>
-          </View>
-
-          <AdaptiveGlass
-            isInteractive
-            style={{ borderRadius: 14, borderCurve: "continuous" }}
-          >
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync()
-                void onIncrement()
-              }}
+          {progressPercentLabel ? (
+            <Text
+              selectable
               style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 7,
-                paddingHorizontal: 16,
-                paddingVertical: 12,
+                fontSize: 11,
+                fontWeight: "500",
+                color: PlatformColor("secondaryLabel"),
+                fontVariant: ["tabular-nums"],
+                minWidth: 30,
+                textAlign: "right",
               }}
             >
-              <Symbol name="plus" size={14} tintColor={PlatformColor("label")} weight="semibold" />
-              <Text selectable style={{ fontSize: 14, fontWeight: "800", color: PlatformColor("label") }}>
-                {actionLabel}
-              </Text>
-            </Pressable>
-          </AdaptiveGlass>
+              {progressPercentLabel}
+            </Text>
+          ) : null}
+        </View>
+
+        {/* Timestamp footer */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <Symbol name="clock" size={11} tintColor={PlatformColor("tertiaryLabel")} />
+          <Text
+            selectable
+            numberOfLines={1}
+            style={{ fontSize: 11, color: PlatformColor("tertiaryLabel") }}
+          >
+            {overlayTimestamp}
+          </Text>
         </View>
       </AdaptiveGlass>
     </View>
@@ -234,14 +199,14 @@ function WatchingStripSkeleton({
   cardWidth: number
 }) {
   return (
-    <View
+    <AdaptiveGlass
       style={{
         width: cardWidth,
         height: artworkHeight,
         borderRadius: MEDIA_CARD_RADIUS,
         borderCurve: "continuous",
         overflow: "hidden",
-        backgroundColor: "#E2E8F0",
+        backgroundColor: MEDIA_SOFT_TINT,
         borderWidth: 1,
         borderColor: MEDIA_CARD_BORDER,
       }}
@@ -250,37 +215,29 @@ function WatchingStripSkeleton({
       <AdaptiveGlass
         style={{
           position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          padding: 18,
-          gap: 14,
+          left: 8,
+          right: 8,
+          bottom: 8,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+          gap: 8,
+          borderRadius: 18,
+          borderCurve: "continuous",
         }}
-        blurTint="systemThinMaterial"
-        blurIntensity={90}
+        blurTint="systemUltraThinMaterial"
+        blurIntensity={62}
       >
-        <View style={{ gap: 8 }}>
-          <View style={{ width: "70%", height: 20, borderRadius: 8, backgroundColor: "rgba(128,128,128,0.2)" }} />
-          <View style={{ width: "45%", height: 14, borderRadius: 6, backgroundColor: "rgba(128,128,128,0.15)" }} />
-        </View>
-        <View style={{ height: 4, borderRadius: 999, backgroundColor: "rgba(128,128,128,0.2)" }} />
+        {/* Title + button row placeholder */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View style={{ gap: 4 }}>
-            <View style={{ width: 72, height: 11, borderRadius: 999, backgroundColor: "rgba(128,128,128,0.15)" }} />
-            <View style={{ width: 60, height: 16, borderRadius: 6, backgroundColor: "rgba(128,128,128,0.2)" }} />
-          </View>
-          <View
-            style={{
-              width: 110,
-              height: 42,
-              borderRadius: 14,
-              borderCurve: "continuous",
-              backgroundColor: "rgba(128,128,128,0.2)",
-            }}
-          />
+          <View style={{ width: "60%", height: 16, borderRadius: 6, backgroundColor: "rgba(128,128,128,0.2)" }} />
+          <View style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: "rgba(128,128,128,0.2)" }} />
         </View>
+        {/* Progress bar placeholder */}
+        <View style={{ height: 4, borderRadius: 999, backgroundColor: "rgba(128,128,128,0.2)" }} />
+        {/* Timestamp placeholder */}
+        <View style={{ width: 80, height: 12, borderRadius: 999, backgroundColor: "rgba(128,128,128,0.15)" }} />
       </AdaptiveGlass>
-    </View>
+    </AdaptiveGlass>
   )
 }
 
@@ -296,6 +253,8 @@ export function WatchingStrip({
   onOpenEntry(entryId: string): void
 }) {
   const { width } = useWindowDimensions()
+  const edgeGap = 16
+  const horizontalBleed = 18
   const cardWidth = Math.max(304, Math.min(360, Math.round(width * 0.8)))
   const artworkHeight = Math.max(420, Math.round(cardWidth * 1.4))
 
@@ -307,7 +266,14 @@ export function WatchingStrip({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 16, paddingRight: 10, paddingBottom: 2 }}
+      style={{ marginHorizontal: -horizontalBleed }}
+      contentInset={Platform.OS === "ios" ? { left: edgeGap, right: edgeGap } : undefined}
+      contentOffset={Platform.OS === "ios" ? { x: -edgeGap, y: 0 } : undefined}
+      contentContainerStyle={{
+        gap: edgeGap,
+        paddingHorizontal: Platform.OS === "ios" ? 0 : edgeGap,
+        paddingBottom: 2,
+      }}
     >
       {loading
         ? Array.from({ length: 3 }).map((_, index) => (

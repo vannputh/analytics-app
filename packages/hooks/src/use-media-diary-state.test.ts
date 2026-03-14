@@ -66,6 +66,11 @@ describe("deriveMediaDiaryState", () => {
     const result = deriveMediaDiaryState(entries, filters, "queued")
 
     assert.equal(result.filteredWatched.length, 0)
+    assert.equal(result.isSearchActive, true)
+    assert.equal(result.normalizedSearchQuery, "queued")
+    assert.equal(result.watchedResultCount, 0)
+    assert.equal(result.watchedTotalBeforeSearch, 1)
+    assert.equal(result.hiddenWatchedCount, 1)
     assert.deepEqual(result.diaryEntries.planned.map((entry) => entry.id), ["planned-1"])
     assert.deepEqual(result.filterOptions.platforms, ["Disney+", "Hulu", "Max", "Netflix"])
     assert.deepEqual(result.filterOptions.genres, ["Comedy", "Drama", "Horror", "Sci-Fi"])
@@ -107,5 +112,62 @@ describe("deriveMediaDiaryState", () => {
     const result = deriveMediaDiaryState(entries, filters, "moon")
 
     assert.deepEqual(result.filteredWatched.map((entry) => entry.id), ["finished-drama"])
+    assert.equal(result.isSearchActive, true)
+    assert.equal(result.normalizedSearchQuery, "moon")
+    assert.equal(result.watchedResultCount, 1)
+    assert.equal(result.watchedTotalBeforeSearch, 1)
+    assert.equal(result.hiddenWatchedCount, 0)
+  })
+
+  it("reports inactive search state when the query is blank", () => {
+    const entries = [
+      createMediaEntry("finished-1", {
+        status: "Finished",
+        title: "Moonrise",
+        finish_date: "2026-01-10",
+      }),
+      createMediaEntry("finished-2", {
+        status: "Finished",
+        title: "Sunset Laughs",
+        finish_date: "2026-01-11",
+      }),
+    ]
+
+    const result = deriveMediaDiaryState(entries, defaultFilterState, "   ")
+
+    assert.equal(result.isSearchActive, false)
+    assert.equal(result.normalizedSearchQuery, "")
+    assert.equal(result.watchedResultCount, 2)
+    assert.equal(result.watchedTotalBeforeSearch, 2)
+    assert.equal(result.hiddenWatchedCount, 0)
+  })
+
+  it("reports hidden watched entries when search finds no watched matches", () => {
+    const entries = [
+      createMediaEntry("finished-1", {
+        status: "Finished",
+        title: "Moonrise",
+        genre: ["Drama"],
+        finish_date: "2026-01-10",
+      }),
+      createMediaEntry("finished-2", {
+        status: "Finished",
+        title: "Sunset Laughs",
+        genre: ["Drama"],
+        finish_date: "2026-01-11",
+      }),
+    ]
+
+    const filters: FilterState = {
+      ...defaultFilterState,
+      genres: ["Drama"],
+    }
+
+    const result = deriveMediaDiaryState(entries, filters, "queued")
+
+    assert.equal(result.isSearchActive, true)
+    assert.equal(result.watchedResultCount, 0)
+    assert.equal(result.watchedTotalBeforeSearch, 2)
+    assert.equal(result.hiddenWatchedCount, 2)
   })
 })
