@@ -4,16 +4,18 @@ import { Image } from "expo-image"
 
 import { formatDate, getPlaceholderPoster, getTimeTaken, type MediaEntry } from "@analytics/domain"
 
+import { MediaSurface } from "@/features/media/media-surface"
 import type { MediaDisplayPreferences } from "@/features/media/media-types"
 import {
-  MEDIA_CARD_BACKGROUND,
   MEDIA_CARD_BORDER,
   MEDIA_CARD_RADIUS,
   MEDIA_CARD_SELECTED_BORDER,
   MEDIA_CARD_SELECTED_SHADOW,
   MEDIA_CARD_SHADOW,
   MEDIA_MUTED_SURFACE,
+  MEDIA_PRIMARY_TINT,
 } from "@/features/media/media-ui"
+import { Symbol } from "@/components/symbol"
 
 function renderMetaLabel(entry: MediaEntry) {
   if (entry.status === "Finished") {
@@ -60,17 +62,11 @@ function SelectionBadge({ selected }: { selected: boolean }) {
         alignItems: "center",
         justifyContent: "center",
         borderWidth: selected ? 0 : 1.5,
-        borderColor: selected ? "#2563EB" : "#94A3B8",
-        backgroundColor: selected ? "#2563EB" : "transparent",
+        borderColor: selected ? MEDIA_PRIMARY_TINT : "#94A3B8",
+        backgroundColor: selected ? MEDIA_PRIMARY_TINT : "transparent",
       }}
     >
-      {selected ? (
-        <Image
-          source="sf:checkmark"
-          style={{ width: 12, height: 12, tintColor: "#FFFFFF" }}
-          contentFit="contain"
-        />
-      ) : null}
+      {selected ? <Symbol name="checkmark" size={12} tintColor="#FFFFFF" weight="semibold" /> : null}
     </View>
   )
 }
@@ -99,92 +95,98 @@ export function MediaEntryCard({
 
   return (
     <Pressable
+      accessibilityRole="button"
       onLongPress={onToggleSelection}
       onPress={selectionMode ? onToggleSelection : onPress}
       style={{
-        gap: 14,
-        padding: 14,
         borderRadius: MEDIA_CARD_RADIUS,
         borderCurve: "continuous",
-        borderWidth: 1,
-        borderColor: selected ? MEDIA_CARD_SELECTED_BORDER : MEDIA_CARD_BORDER,
-        backgroundColor: MEDIA_CARD_BACKGROUND,
-        boxShadow: selected ? MEDIA_CARD_SELECTED_SHADOW : MEDIA_CARD_SHADOW,
       }}
     >
-      <View style={{ flexDirection: "row", gap: 14 }}>
-        <View
-          style={{
-            width: 74,
-            height: 106,
-            borderRadius: 18,
-            borderCurve: "continuous",
-            overflow: "hidden",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#E2E8F0",
-          }}
-        >
-          {entry.poster_url ? (
-            <Image source={entry.poster_url} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-          ) : (
-            <Text selectable style={{ fontSize: 28 }}>
-              {getPlaceholderPoster(entry.type)}
-            </Text>
-          )}
-        </View>
-
-        <View style={{ flex: 1, gap: 10 }}>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text selectable numberOfLines={2} style={{ fontSize: 17, fontWeight: "700", color: "#0F172A" }}>
-                {entry.title}
+      <MediaSurface
+        style={{
+          gap: 14,
+          padding: 14,
+          borderRadius: MEDIA_CARD_RADIUS,
+          borderCurve: "continuous",
+          borderColor: selected ? MEDIA_CARD_SELECTED_BORDER : MEDIA_CARD_BORDER,
+          boxShadow: selected ? MEDIA_CARD_SELECTED_SHADOW : MEDIA_CARD_SHADOW,
+        }}
+      >
+        <View style={{ flexDirection: "row", gap: 14 }}>
+          <View
+            style={{
+              width: 74,
+              height: 106,
+              borderRadius: 18,
+              borderCurve: "continuous",
+              overflow: "hidden",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#E2E8F0",
+            }}
+          >
+            {entry.poster_url ? (
+              <Image source={entry.poster_url} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+            ) : (
+              <Text selectable style={{ fontSize: 28 }}>
+                {getPlaceholderPoster(entry.type)}
               </Text>
-              <Text selectable numberOfLines={2} style={{ fontSize: 14, lineHeight: 20, color: "#475569" }}>
-                {summaryParts.length > 0 ? summaryParts.join(" • ") : "No classification details"}
+            )}
+          </View>
+
+          <View style={{ flex: 1, gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text selectable numberOfLines={2} style={{ fontSize: 17, fontWeight: "700", color: "#0F172A" }}>
+                  {entry.title}
+                </Text>
+                <Text selectable numberOfLines={2} style={{ fontSize: 14, lineHeight: 20, color: "#475569" }}>
+                  {summaryParts.length > 0 ? summaryParts.join(" • ") : "No classification details"}
+                </Text>
+              </View>
+
+              {selectionMode || selected ? <SelectionBadge selected={selected} /> : null}
+            </View>
+
+            <View
+              style={{
+                alignSelf: "flex-start",
+                borderRadius: 999,
+                borderCurve: "continuous",
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                backgroundColor: MEDIA_MUTED_SURFACE,
+              }}
+            >
+              <Text
+                selectable
+                numberOfLines={1}
+                style={{ fontSize: 12, fontWeight: "700", color: "#334155" }}
+              >
+                {entry.status ?? "Uncategorized"}
               </Text>
             </View>
 
-            {selectionMode || selected ? <SelectionBadge selected={selected} /> : null}
+            {displayPreferences.showDates ? (
+              <Text selectable numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: "#64748B" }}>
+                {renderMetaLabel(entry)}
+              </Text>
+            ) : null}
           </View>
+        </View>
 
-          <View
-            style={{
-              alignSelf: "flex-start",
-              borderRadius: 999,
-              borderCurve: "continuous",
-              paddingHorizontal: 10,
-              paddingVertical: 6,
-              backgroundColor: entry.status === "Finished" ? "#DBEAFE" : MEDIA_MUTED_SURFACE,
-            }}
-          >
-            <Text
-              selectable
-              numberOfLines={1}
-              style={{ fontSize: 12, fontWeight: "700", color: entry.status === "Finished" ? "#1E3A8A" : "#334155" }}
-            >
-              {entry.status ?? "Uncategorized"}
-            </Text>
-          </View>
-
-          {displayPreferences.showDates ? (
-            <Text selectable numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: "#64748B" }}>
-              {renderMetaLabel(entry)}
-            </Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {entry.my_rating ? <MetaPill label={`Rating ${entry.my_rating}/10`} /> : null}
+          {displayPreferences.showAverageRating && entry.average_rating ? (
+            <MetaPill label={`Avg ${entry.average_rating}/10`} />
+          ) : null}
+          {displayPreferences.showTimeTaken && timeTaken ? <MetaPill label={timeTaken} /> : null}
+          {displayPreferences.showLanguage && entry.language?.[0] ? (
+            <MetaPill label={entry.language[0]} />
           ) : null}
         </View>
-      </View>
-
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {entry.my_rating ? <MetaPill label={`Rating ${entry.my_rating}/10`} /> : null}
-        {displayPreferences.showAverageRating && entry.average_rating ? (
-          <MetaPill label={`Avg ${entry.average_rating}/10`} />
-        ) : null}
-        {displayPreferences.showTimeTaken && timeTaken ? <MetaPill label={timeTaken} /> : null}
-        {displayPreferences.showLanguage && entry.language?.[0] ? (
-          <MetaPill label={entry.language[0]} />
-        ) : null}
-      </View>
+      </MediaSurface>
     </Pressable>
   )
 }

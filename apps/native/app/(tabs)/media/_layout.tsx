@@ -1,10 +1,11 @@
 import { ActionSheetIOS, Alert, Pressable, View } from "react-native"
 
-import { router, Stack } from "expo-router"
-import { Image } from "expo-image"
+import { router, Stack, useNavigation } from "expo-router"
+import { useEffect, useRef } from "react"
 
 import { MediaDiaryProvider, useMediaDiary } from "@/features/media/media-diary-provider"
 import { MEDIA_PRIMARY_TINT } from "@/features/media/media-ui"
+import { Symbol } from "@/components/symbol"
 
 function countActiveFilters(filters: ReturnType<typeof useMediaDiary>["filters"]) {
   let count = 0
@@ -40,36 +41,59 @@ function HeaderIconButton({
         justifyContent: "center",
       }}
     >
-      <Image
-        source={`sf:${icon}`}
-        style={{ width: 20, height: 20, tintColor: MEDIA_PRIMARY_TINT }}
-        contentFit="contain"
-      />
+      <Symbol name={icon} size={22} tintColor={MEDIA_PRIMARY_TINT} />
     </Pressable>
   )
 }
 
 function HeaderActions() {
-  const { filters, selectionMode, setSelectionMode } = useMediaDiary()
+  const { filters, searchQuery, selectionMode, setSearchQuery, setSelectionMode } = useMediaDiary()
+  const navigation = useNavigation()
+  const searchBarRef = useRef<{ focus?: () => void } | null>(null)
   const activeFilterCount = countActiveFilters(filters)
+  const filterIcon =
+    activeFilterCount > 0
+      ? "line.3.horizontal.decrease.circle.fill"
+      : "line.3.horizontal.decrease.circle"
+
+  useEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <HeaderIconButton
+          icon="magnifyingglass.circle.fill"
+          onPress={() => {
+            searchBarRef.current?.focus?.()
+          }}
+        />
+      ),
+      headerSearchBarOptions: {
+        autoCapitalize: "none",
+        cancelButtonText: "Cancel",
+        hideNavigationBar: false,
+        hideWhenScrolling: true,
+        obscureBackground: false,
+        ref: searchBarRef,
+        tintColor: MEDIA_PRIMARY_TINT,
+        onCancelButtonPress: () => setSearchQuery(""),
+        onChangeText: (event: { nativeEvent: { text?: string } }) => {
+          setSearchQuery(event.nativeEvent.text ?? "")
+        },
+        placeholder: "Search media diary",
+        placement: "automatic",
+      },
+    })
+  }, [navigation, setSearchQuery])
 
   function openOverflowActions() {
     const selectLabel = selectionMode ? "Done Selecting" : "Select Entries"
-    const filtersLabel =
-      activeFilterCount > 0 ? `Filters (${activeFilterCount})` : "Filters"
 
     const handleIndex = (index: number) => {
       if (index === 0) {
-        router.push("/media/filters")
-        return
-      }
-
-      if (index === 1) {
         router.push("/media/display-preferences")
         return
       }
 
-      if (index === 2) {
+      if (index === 1) {
         setSelectionMode(!selectionMode)
       }
     }
@@ -77,11 +101,11 @@ function HeaderActions() {
     if (process.env.EXPO_OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          cancelButtonIndex: 3,
-          options: [filtersLabel, "Display Preferences", selectLabel, "Cancel"],
+          cancelButtonIndex: 2,
+          options: ["Display Preferences", selectLabel, "Cancel"],
         },
         (selectedIndex) => {
-          if (selectedIndex === 3) {
+          if (selectedIndex === 2) {
             return
           }
 
@@ -93,23 +117,20 @@ function HeaderActions() {
 
     Alert.alert("Media actions", undefined, [
       {
-        text: filtersLabel,
+        text: "Display Preferences",
         onPress: () => handleIndex(0),
       },
       {
-        text: "Display Preferences",
-        onPress: () => handleIndex(1),
-      },
-      {
         text: selectLabel,
-        onPress: () => handleIndex(2),
+        onPress: () => handleIndex(1),
       },
       { text: "Cancel", style: "cancel" },
     ])
   }
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+      <HeaderIconButton icon={filterIcon} onPress={() => router.push("/media/filters")} />
       <HeaderIconButton icon="plus.circle.fill" onPress={() => router.push("/media/add")} />
       <HeaderIconButton icon="ellipsis.circle" onPress={openOverflowActions} />
     </View>
@@ -125,6 +146,9 @@ export default function MediaLayout() {
           options={{
             title: "Media",
             headerLargeTitle: true,
+            headerTitleAlign: "left",
+            headerShadowVisible: false,
+            headerBackButtonDisplayMode: "minimal",
             headerRight: () => <HeaderActions />,
           }}
         />

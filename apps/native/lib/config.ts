@@ -23,6 +23,15 @@ function getBrowserBaseUrl() {
   return normalizeBaseUrl(origin)
 }
 
+function isExpoDevEnvironment() {
+  const devFlag =
+    typeof globalThis !== "undefined" && "__DEV__" in globalThis
+      ? (globalThis as typeof globalThis & { __DEV__?: boolean }).__DEV__
+      : undefined
+
+  return Boolean(devFlag)
+}
+
 function getConfiguredPublicSupabaseUrl() {
   return (
     process.env.EXPO_PUBLIC_SUPABASE_URL ??
@@ -107,7 +116,7 @@ export function getApiBaseUrl() {
     return browserBaseUrl
   }
 
-  if (typeof __DEV__ !== "undefined" && __DEV__ && configuredApiBaseUrl?.includes("supabase.co")) {
+  if (isExpoDevEnvironment() && configuredApiBaseUrl?.includes("supabase.co")) {
     if (expoDevServerBaseUrl) {
       return normalizeBaseUrl(expoDevServerBaseUrl)
     }

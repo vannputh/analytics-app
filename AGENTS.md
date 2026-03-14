@@ -49,12 +49,14 @@
   - Prefer native components over web-style abstractions.
   - Use native tabs, native stacks, native search bars, native sheets, native pickers, native segmented controls, and SF Symbols where appropriate.
   - Preserve the mobile-web visual character only when it does not conflict with iOS conventions.
+  - Default to a **monochrome visual system** for shipped native UI. Favor black, white, and neutral gray surfaces and controls unless the user explicitly asks for accent color.
   - Large titles, safe areas, touch targets, keyboard handling, haptics, and dynamic type should be treated as first-class product requirements.
 
 - **Styling**
   - Follow Apple HIG first.
   - Avoid porting Tailwind class strings directly into React Native.
   - Prefer clear system spacing, grouped surfaces, continuous corners, and platform-aware color/material choices.
+  - Keep palettes monochrome by default; treat accent color as an explicit exception rather than the baseline design language.
 
 - **Screen structure**
   - In Expo routes, the first child should usually be a `ScrollView`, `FlatList`, or `SectionList` with automatic inset behavior.

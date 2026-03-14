@@ -1,244 +1,285 @@
-import { useState } from "react"
-import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native"
+import { PlatformColor, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native"
 
 import * as Haptics from "expo-haptics"
 import { Image } from "expo-image"
 
-import { formatDate, getPlaceholderPoster, type MediaEntry } from "@analytics/domain"
+import { formatRelativeTime, getPlaceholderPoster, type MediaEntry } from "@analytics/domain"
 
+import { AdaptiveGlass } from "@/components/adaptive-glass"
+import { Symbol } from "@/components/symbol"
 import {
-  MEDIA_CARD_BACKGROUND,
   MEDIA_CARD_BORDER,
   MEDIA_CARD_RADIUS,
   MEDIA_CARD_SHADOW,
-  MEDIA_MUTED_SURFACE,
-  MEDIA_PRIMARY_TINT,
 } from "@/features/media/media-ui"
 
+function formatMonthDay(date: string | null | undefined) {
+  if (!date) {
+    return "No date"
+  }
+
+  try {
+    const parsed = new Date(date)
+    if (Number.isNaN(parsed.getTime())) {
+      return "No date"
+    }
+
+    return parsed.toLocaleDateString("en-US", {
+      day: "numeric",
+      month: "short",
+    })
+  } catch {
+    return "No date"
+  }
+}
+
+function GlassChip({ label }: { label: string }) {
+  return (
+    <AdaptiveGlass
+      style={{
+        borderRadius: 999,
+        borderCurve: "continuous",
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+      }}
+    >
+      <Text selectable numberOfLines={1} style={{ fontSize: 12, fontWeight: "700", color: PlatformColor("label") }}>
+        {label}
+      </Text>
+    </AdaptiveGlass>
+  )
+}
+
 function WatchingStripCard({
+  artworkHeight,
   cardWidth,
   entry,
-  onDecrement,
-  onEditDate,
   onIncrement,
   onOpen,
 }: {
+  artworkHeight: number
   cardWidth: number
   entry: MediaEntry
-  onDecrement(): Promise<unknown>
-  onEditDate(date: string): Promise<unknown>
   onIncrement(): Promise<unknown>
   onOpen(): void
 }) {
-  const [editingDate, setEditingDate] = useState(false)
-  const [dateValue, setDateValue] = useState(entry.last_watched_at?.slice(0, 10) ?? "")
   const episodesWatched = entry.episodes_watched ?? 0
   const totalEpisodes = entry.episodes ?? null
   const hasEpisodeCount = Boolean(totalEpisodes && totalEpisodes > 0)
-  const progressText = hasEpisodeCount
-    ? `${episodesWatched}/${totalEpisodes} episodes`
-    : entry.length || "No progress details"
   const progressValue = hasEpisodeCount
     ? Math.max(0, Math.min(1, episodesWatched / (totalEpisodes ?? 1)))
     : 0
+  const progressPercentLabel = hasEpisodeCount ? `${Math.round(progressValue * 100)}%` : "--"
+  const overlayTimestamp = entry.last_watched_at ? formatRelativeTime(entry.last_watched_at) : "No recent watch date"
+  const footerDateLabel = formatMonthDay(entry.last_watched_at)
+  const actionLabel = hasEpisodeCount ? "Add Progress" : "Update"
 
   return (
     <View
       style={{
         width: cardWidth,
-        gap: 14,
-        padding: 14,
+        height: artworkHeight,
         borderRadius: MEDIA_CARD_RADIUS,
         borderCurve: "continuous",
+        overflow: "hidden",
         borderWidth: 1,
         borderColor: MEDIA_CARD_BORDER,
-        backgroundColor: MEDIA_CARD_BACKGROUND,
         boxShadow: MEDIA_CARD_SHADOW,
+        backgroundColor: "#E2E8F0",
       }}
     >
-      <Pressable onPress={onOpen} style={{ flexDirection: "row", gap: 14 }}>
-        <View
-          style={{
-            width: 84,
-            height: 120,
-            borderRadius: 18,
-            borderCurve: "continuous",
-            overflow: "hidden",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#E2E8F0",
-          }}
-        >
-          {entry.poster_url ? (
-            <Image source={entry.poster_url} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-          ) : (
-            <Text selectable style={{ fontSize: 30 }}>
+      {/* Full-height poster */}
+      <Pressable
+        accessibilityRole="button"
+        onPress={onOpen}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+      >
+        {entry.poster_url ? (
+          <Image source={entry.poster_url} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+        ) : (
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+            <Text selectable style={{ fontSize: 96 }}>
               {getPlaceholderPoster(entry.type)}
             </Text>
-          )}
+          </View>
+        )}
+      </Pressable>
+
+      {/* Season chip — top left */}
+      {entry.season ? (
+        <View style={{ position: "absolute", top: 16, left: 16, flexDirection: "row", gap: 8 }}>
+          <GlassChip label={entry.season} />
+        </View>
+      ) : null}
+
+      {/* Glass bottom overlay panel */}
+      <AdaptiveGlass
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: 18,
+          gap: 14,
+          borderTopLeftRadius: 0,
+          borderTopRightRadius: 0,
+        }}
+        blurTint="systemThinMaterial"
+        blurIntensity={90}
+      >
+        {/* Title + timestamp */}
+        <View style={{ gap: 8 }}>
+          <Text
+            selectable
+            numberOfLines={2}
+            style={{ fontSize: 19, lineHeight: 24, fontWeight: "800", color: PlatformColor("label") }}
+          >
+            {entry.title}
+          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Symbol name="clock" size={13} tintColor={PlatformColor("secondaryLabel")} />
+            <Text
+              selectable
+              numberOfLines={1}
+              style={{ fontSize: 12, lineHeight: 16, color: PlatformColor("secondaryLabel") }}
+            >
+              {overlayTimestamp}
+            </Text>
+          </View>
         </View>
 
-        <View style={{ flex: 1, gap: 8 }}>
-          <View style={{ gap: 4 }}>
-            <Text selectable numberOfLines={2} style={{ fontSize: 17, fontWeight: "700", color: "#0F172A" }}>
-              {entry.title}
+        {/* Progress bar */}
+        <View style={{ gap: 7 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text selectable style={{ fontSize: 12, fontWeight: "600", color: PlatformColor("secondaryLabel") }}>
+              Progress
             </Text>
-            <Text selectable numberOfLines={2} style={{ fontSize: 14, lineHeight: 20, color: "#475569" }}>
-              {progressText}
+            <Text
+              selectable
+              style={{
+                fontSize: 12,
+                fontWeight: "700",
+                color: PlatformColor("secondaryLabel"),
+                fontVariant: ["tabular-nums"],
+              }}
+            >
+              {progressPercentLabel}
+            </Text>
+          </View>
+          <View
+            style={{
+              height: 4,
+              borderRadius: 999,
+              overflow: "hidden",
+              backgroundColor: "rgba(128,128,128,0.25)",
+            }}
+          >
+            <View
+              style={{
+                width: `${progressValue * 100}%`,
+                height: "100%",
+                borderRadius: 999,
+                backgroundColor: PlatformColor("label"),
+              }}
+            />
+          </View>
+        </View>
+
+        {/* Footer row: last watched + Add Progress button */}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text selectable style={{ fontSize: 11, fontWeight: "600", color: PlatformColor("tertiaryLabel") }}>
+              Last watched
+            </Text>
+            <Text selectable style={{ fontSize: 15, fontWeight: "700", color: PlatformColor("label") }}>
+              {footerDateLabel}
             </Text>
           </View>
 
-          {hasEpisodeCount ? (
-            <View style={{ gap: 6 }}>
-              <View
-                style={{
-                  height: 7,
-                  borderRadius: 999,
-                  borderCurve: "continuous",
-                  overflow: "hidden",
-                  backgroundColor: MEDIA_MUTED_SURFACE,
-                }}
-              >
-                <View
-                  style={{
-                    width: `${progressValue * 100}%`,
-                    height: "100%",
-                    backgroundColor: MEDIA_PRIMARY_TINT,
-                  }}
-                />
-              </View>
-              <Text
-                selectable
-                style={{ fontSize: 12, lineHeight: 16, color: "#64748B", fontVariant: ["tabular-nums"] }}
-              >
-                {Math.round(progressValue * 100)}% complete
+          <AdaptiveGlass
+            isInteractive
+            style={{ borderRadius: 14, borderCurve: "continuous" }}
+          >
+            <Pressable
+              onPress={() => {
+                void Haptics.selectionAsync()
+                void onIncrement()
+              }}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 7,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+              }}
+            >
+              <Symbol name="plus" size={14} tintColor={PlatformColor("label")} weight="semibold" />
+              <Text selectable style={{ fontSize: 14, fontWeight: "800", color: PlatformColor("label") }}>
+                {actionLabel}
               </Text>
-            </View>
-          ) : null}
-
-          <Text selectable numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: "#64748B" }}>
-            {entry.last_watched_at ? `Last watched ${formatDate(entry.last_watched_at)}` : "No recent watch date"}
-          </Text>
+            </Pressable>
+          </AdaptiveGlass>
         </View>
-      </Pressable>
+      </AdaptiveGlass>
+    </View>
+  )
+}
 
-      <Pressable
-        onPress={() => {
-          void Haptics.selectionAsync()
-          void onIncrement()
-        }}
+function WatchingStripSkeleton({
+  artworkHeight,
+  cardWidth,
+}: {
+  artworkHeight: number
+  cardWidth: number
+}) {
+  return (
+    <View
+      style={{
+        width: cardWidth,
+        height: artworkHeight,
+        borderRadius: MEDIA_CARD_RADIUS,
+        borderCurve: "continuous",
+        overflow: "hidden",
+        backgroundColor: "#E2E8F0",
+        borderWidth: 1,
+        borderColor: MEDIA_CARD_BORDER,
+      }}
+    >
+      {/* Skeleton shimmer at bottom */}
+      <AdaptiveGlass
         style={{
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 16,
-          borderCurve: "continuous",
-          paddingVertical: 13,
-          backgroundColor: MEDIA_PRIMARY_TINT,
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: 18,
+          gap: 14,
         }}
+        blurTint="systemThinMaterial"
+        blurIntensity={90}
       >
-        <Text selectable style={{ fontSize: 14, fontWeight: "700", color: "#FFFFFF" }}>
-          Next episode
-        </Text>
-      </Pressable>
-
-      {editingDate ? (
-        <View style={{ gap: 10 }}>
-          <TextInput
-            autoCapitalize="none"
-            autoCorrect={false}
-            value={dateValue}
-            onChangeText={setDateValue}
-            placeholder="YYYY-MM-DD"
+        <View style={{ gap: 8 }}>
+          <View style={{ width: "70%", height: 20, borderRadius: 8, backgroundColor: "rgba(128,128,128,0.2)" }} />
+          <View style={{ width: "45%", height: 14, borderRadius: 6, backgroundColor: "rgba(128,128,128,0.15)" }} />
+        </View>
+        <View style={{ height: 4, borderRadius: 999, backgroundColor: "rgba(128,128,128,0.2)" }} />
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View style={{ gap: 4 }}>
+            <View style={{ width: 72, height: 11, borderRadius: 999, backgroundColor: "rgba(128,128,128,0.15)" }} />
+            <View style={{ width: 60, height: 16, borderRadius: 6, backgroundColor: "rgba(128,128,128,0.2)" }} />
+          </View>
+          <View
             style={{
-              borderRadius: 16,
+              width: 110,
+              height: 42,
+              borderRadius: 14,
               borderCurve: "continuous",
-              backgroundColor: MEDIA_MUTED_SURFACE,
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-              fontSize: 15,
-              color: "#0F172A",
+              backgroundColor: "rgba(128,128,128,0.2)",
             }}
           />
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <Pressable
-              onPress={() => {
-                void onEditDate(dateValue)
-                setEditingDate(false)
-              }}
-              style={{
-                flex: 1,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 16,
-                borderCurve: "continuous",
-                paddingVertical: 12,
-                backgroundColor: "#DBEAFE",
-              }}
-            >
-              <Text selectable style={{ fontSize: 13, fontWeight: "700", color: "#1D4ED8" }}>
-                Save date
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setEditingDate(false)
-                setDateValue(entry.last_watched_at?.slice(0, 10) ?? "")
-              }}
-              style={{
-                flex: 1,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 16,
-                borderCurve: "continuous",
-                paddingVertical: 12,
-                backgroundColor: MEDIA_MUTED_SURFACE,
-              }}
-            >
-              <Text selectable style={{ fontSize: 13, fontWeight: "700", color: "#334155" }}>
-                Cancel
-              </Text>
-            </Pressable>
-          </View>
         </View>
-      ) : (
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <Pressable
-            onPress={() => {
-              void Haptics.selectionAsync()
-              void onDecrement()
-            }}
-            style={{
-              flex: 1,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 16,
-              borderCurve: "continuous",
-              paddingVertical: 12,
-              backgroundColor: MEDIA_MUTED_SURFACE,
-            }}
-          >
-            <Text selectable style={{ fontSize: 13, fontWeight: "700", color: "#334155" }}>
-              Undo
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setEditingDate(true)}
-            style={{
-              flex: 1,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 16,
-              borderCurve: "continuous",
-              paddingVertical: 12,
-              backgroundColor: MEDIA_MUTED_SURFACE,
-            }}
-          >
-            <Text selectable style={{ fontSize: 13, fontWeight: "700", color: "#334155" }}>
-              Edit date
-            </Text>
-          </Pressable>
-        </View>
-      )}
+      </AdaptiveGlass>
     </View>
   )
 }
@@ -246,20 +287,17 @@ function WatchingStripCard({
 export function WatchingStrip({
   entries,
   loading,
-  onDecrement,
-  onEditDate,
   onIncrement,
   onOpenEntry,
 }: {
   entries: MediaEntry[]
   loading: boolean
-  onDecrement(entryId: string): Promise<unknown>
-  onEditDate(entryId: string, date: string): Promise<unknown>
   onIncrement(entryId: string): Promise<unknown>
   onOpenEntry(entryId: string): void
 }) {
   const { width } = useWindowDimensions()
-  const cardWidth = Math.max(264, Math.min(320, width - 92))
+  const cardWidth = Math.max(304, Math.min(360, Math.round(width * 0.8)))
+  const artworkHeight = Math.max(420, Math.round(cardWidth * 1.4))
 
   if (!loading && entries.length === 0) {
     return null
@@ -269,32 +307,20 @@ export function WatchingStrip({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 14, paddingRight: 8 }}
+      contentContainerStyle={{ gap: 16, paddingRight: 10, paddingBottom: 2 }}
     >
       {loading
         ? Array.from({ length: 3 }).map((_, index) => (
-            <View
-              key={index}
-              style={{
-                width: cardWidth,
-                height: 264,
-                borderRadius: MEDIA_CARD_RADIUS,
-                borderCurve: "continuous",
-                borderWidth: 1,
-                borderColor: MEDIA_CARD_BORDER,
-                backgroundColor: MEDIA_CARD_BACKGROUND,
-              }}
-            />
+            <WatchingStripSkeleton key={index} artworkHeight={artworkHeight} cardWidth={cardWidth} />
           ))
         : entries.map((entry) => (
             <WatchingStripCard
               key={entry.id}
+              artworkHeight={artworkHeight}
               cardWidth={cardWidth}
               entry={entry}
               onOpen={() => onOpenEntry(entry.id)}
               onIncrement={() => onIncrement(entry.id)}
-              onDecrement={() => onDecrement(entry.id)}
-              onEditDate={(date) => onEditDate(entry.id, date)}
             />
           ))}
     </ScrollView>

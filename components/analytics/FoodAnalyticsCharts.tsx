@@ -516,6 +516,15 @@ function TopTagsChart({
 
 // Sub-ratings breakdown (horizontal bars: Food, Ambiance, Service, Value)
 function SubRatingsBreakdownChart({ metrics }: { metrics: FoodMetrics }) {
+    const chartData = useMemo(() => {
+        const items: { name: string; value: number }[] = []
+        if (metrics.averageFoodRating > 0) items.push({ name: "Food", value: metrics.averageFoodRating })
+        if (metrics.averageAmbianceRating > 0) items.push({ name: "Ambiance", value: metrics.averageAmbianceRating })
+        if (metrics.averageServiceRating > 0) items.push({ name: "Service", value: metrics.averageServiceRating })
+        if (metrics.averageValueRating > 0) items.push({ name: "Value", value: metrics.averageValueRating })
+        return items
+    }, [metrics])
+
     const hasAny =
         metrics.averageFoodRating > 0 ||
         metrics.averageAmbianceRating > 0 ||
@@ -525,15 +534,6 @@ function SubRatingsBreakdownChart({ metrics }: { metrics: FoodMetrics }) {
     if (!hasAny) {
         return <div className={emptyStateClass}>No sub-ratings data</div>
     }
-
-    const chartData = useMemo(() => {
-        const items: { name: string; value: number }[] = []
-        if (metrics.averageFoodRating > 0) items.push({ name: "Food", value: metrics.averageFoodRating })
-        if (metrics.averageAmbianceRating > 0) items.push({ name: "Ambiance", value: metrics.averageAmbianceRating })
-        if (metrics.averageServiceRating > 0) items.push({ name: "Service", value: metrics.averageServiceRating })
-        if (metrics.averageValueRating > 0) items.push({ name: "Value", value: metrics.averageValueRating })
-        return items
-    }, [metrics])
 
     return (
         <ResponsiveContainer width="100%" height={280}>

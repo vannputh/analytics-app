@@ -1,0 +1,331 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+
+import type { FoodEntryDetail, FoodFieldOptions } from "@analytics/data"
+import { createFoodRepository } from "@analytics/data"
+import type { FoodCalendarDay, FoodEntry, FoodEntryInsert, FoodEntryUpdate } from "@analytics/domain"
+import { buildFoodCalendarMonth, createFoodDuplicateEntryDraft, toggleFoodSelectedDate } from "@analytics/domain"
+
+import { getNativeConfigurationError } from "@/lib/config"
+import { supabase } from "@/lib/supabase"
+
+interface FoodDiaryContextValue {
+  calendarDays: FoodCalendarDay[]
+  createEntry(input: FoodEntryInsert): Promise<FoodEntry>
+  createDuplicateDraft(entryId: string, visitDate: string): Promise<Partial<FoodEntryInsert> | null>
+  currentMonth: number
+  currentYear: number
+  deleteEntry(id: string): Promise<void>
+  entriesByDate: Record<string, FoodEntry[]>
+  error: string | null
+  fieldOptions: FoodFieldOptions
+  getEntryById(id: string): FoodEntry | FoodEntryDetail | null
+  goToNextMonth(): void
+  goToPreviousMonth(): void
+  goToToday(): void
+  loadEntryDetail(id: string): Promise<FoodEntryDetail | null>
+  loading: boolean
+  lookupLocalPlaces(query: string): Promise<FoodEntry[]>
+  refreshMonth(): Promise<void>
+  selectedDate: string | null
+  selectedEntries: FoodEntry[]
+  setSelectedDate(nextDate: string | null): void
+  toggleSelectedDate(nextDate: string): void
+  updateEntry(id: string, input: FoodEntryUpdate): Promise<FoodEntry>
+}
+
+const FoodDiaryContext = createContext<FoodDiaryContextValue | null>(null)
+
+function getTodayParts() {
+  const today = new Date()
+  return {
+    month: today.getMonth(),
+    year: today.getFullYear(),
+    dateKey: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
+      today.getDate(),
+    ).padStart(2, "0")}`,
+  }
+}
+
+export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
+  const today = useMemo(() => getTodayParts(), [])
+  const [currentYear, setCurrentYear] = useState(today.year)
+  const [currentMonth, setCurrentMonth] = useState(today.month)
+  const [selectedDate, setSelectedDate] = useState<string | null>(today.dateKey)
+  const [entriesByDate, setEntriesByDate] = useState<Record<string, FoodEntry[]>>({})
+  const [detailById, setDetailById] = useState<Record<string, FoodEntryDetail>>({})
+  const [fieldOptions, setFieldOptions] = useState<FoodFieldOptions>({
+    categories: [],
+    cities: [],
+    cuisineTypes: [],
+    itemCategories: [],
+  })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const configurationError = getNativeConfigurationError()
+  const repository = useMemo(() => (supabase ? createFoodRepository(supabase) : null), [])
+
+  const allEntries = useMemo(() => Object.values(entriesByDate).flat(), [entriesByDate])
+  const selectedEntries = useMemo(
+    () => (selectedDate ? entriesByDate[selectedDate] ?? [] : []),
+    [entriesByDate, selectedDate],
+  )
+  const calendarDays = useMemo(
+    () => buildFoodCalendarMonth(currentYear, currentMonth),
+    [currentMonth, currentYear],
+  )
+
+  const refreshMonth = useCallback(async () => {
+    if (!repository) {
+      setError(configurationError ?? "Native configuration is incomplete.")
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      setError(null)
+      const grouped = await repository.getEntriesForMonth(currentYear, currentMonth + 1, {
+        includeImages: true,
+      })
+      setEntriesByDate(grouped)
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Unable to load food entries.")
+    } finally {
+      setLoading(false)
+    }
+  }, [configurationError, currentMonth, currentYear, repository])
+
+  useEffect(() => {
+    void refreshMonth()
+  }, [refreshMonth])
+
+  useEffect(() => {
+    if (!repository) {
+      return
+    }
+
+    const foodRepository = repository
+    let active = true
+
+    async function loadOptions() {
+      try {
+        const options = await foodRepository.getFieldOptions()
+        if (active) {
+          setFieldOptions(options)
+        }
+      } catch {
+        if (active) {
+          setFieldOptions({
+            categories: [],
+            cities: [],
+            cuisineTypes: [],
+            itemCategories: [],
+          })
+        }
+      }
+    }
+
+    void loadOptions()
+
+    return () => {
+      active = false
+    }
+  }, [repository])
+
+  const getEntryById = useCallback(
+    (id: string) => detailById[id] ?? allEntries.find((entry) => entry.id === id) ?? null,
+    [allEntries, detailById],
+  )
+
+  const loadEntryDetail = useCallback(
+    async (id: string) => {
+      if (!repository) {
+        throw new Error(configurationError ?? "Native configuration is incomplete.")
+      }
+
+      const existing = detailById[id]
+      if (existing) {
+        return existing
+      }
+
+      const entry = await repository.getEntryById(id, { includeImages: true })
+      if (entry) {
+        setDetailById((previous) => ({ ...previous, [id]: entry }))
+      }
+      return entry
+    },
+    [configurationError, detailById, repository],
+  )
+
+  const createEntry = useCallback(
+    async (input: FoodEntryInsert) => {
+      if (!repository) {
+        throw new Error(configurationError ?? "Native configuration is incomplete.")
+      }
+
+      const entry = await repository.createEntry(input)
+      await refreshMonth()
+      return entry
+    },
+    [configurationError, refreshMonth, repository],
+  )
+
+  const createDuplicateDraft = useCallback(
+    async (entryId: string, visitDate: string) => {
+      const entry = await loadEntryDetail(entryId)
+      if (!entry) {
+        return null
+      }
+
+      return createFoodDuplicateEntryDraft(entry, visitDate)
+    },
+    [loadEntryDetail],
+  )
+
+  const updateEntry = useCallback(
+    async (id: string, input: FoodEntryUpdate) => {
+      if (!repository) {
+        throw new Error(configurationError ?? "Native configuration is incomplete.")
+      }
+
+      const entry = await repository.updateEntry(id, input)
+      setDetailById((previous) =>
+        previous[id]
+          ? {
+              ...previous,
+              [id]: {
+                ...previous[id],
+                ...entry,
+              },
+            }
+          : previous,
+      )
+      await refreshMonth()
+      return entry
+    },
+    [configurationError, refreshMonth, repository],
+  )
+
+  const deleteEntry = useCallback(
+    async (id: string) => {
+      if (!repository) {
+        throw new Error(configurationError ?? "Native configuration is incomplete.")
+      }
+
+      await repository.deleteEntry(id)
+      setDetailById((previous) => {
+        const next = { ...previous }
+        delete next[id]
+        return next
+      })
+      await refreshMonth()
+    },
+    [configurationError, refreshMonth, repository],
+  )
+
+  const lookupLocalPlaces = useCallback(
+    async (query: string) => {
+      if (!repository || query.trim().length < 2) {
+        return []
+      }
+
+      return repository.getLocalPlaceSuggestions(query.trim(), 8)
+    },
+    [repository],
+  )
+
+  const goToPreviousMonth = useCallback(() => {
+    setSelectedDate(null)
+    setCurrentMonth((previous) => {
+      if (previous === 0) {
+        setCurrentYear((year) => year - 1)
+        return 11
+      }
+      return previous - 1
+    })
+  }, [])
+
+  const goToNextMonth = useCallback(() => {
+    setSelectedDate(null)
+    setCurrentMonth((previous) => {
+      if (previous === 11) {
+        setCurrentYear((year) => year + 1)
+        return 0
+      }
+      return previous + 1
+    })
+  }, [])
+
+  const goToToday = useCallback(() => {
+    const now = getTodayParts()
+    setCurrentYear(now.year)
+    setCurrentMonth(now.month)
+    setSelectedDate(now.dateKey)
+  }, [])
+
+  const toggleSelectedDate = useCallback((nextDate: string) => {
+    setSelectedDate((previous) => toggleFoodSelectedDate(previous, nextDate))
+  }, [])
+
+  const value = useMemo<FoodDiaryContextValue>(
+    () => ({
+      calendarDays,
+      createEntry,
+      createDuplicateDraft,
+      currentMonth,
+      currentYear,
+      deleteEntry,
+      entriesByDate,
+      error,
+      fieldOptions,
+      getEntryById,
+      goToNextMonth,
+      goToPreviousMonth,
+      goToToday,
+      loadEntryDetail,
+      loading,
+      lookupLocalPlaces,
+      refreshMonth,
+      selectedDate,
+      selectedEntries,
+      setSelectedDate,
+      toggleSelectedDate,
+      updateEntry,
+    }),
+    [
+      calendarDays,
+      createEntry,
+      createDuplicateDraft,
+      currentMonth,
+      currentYear,
+      deleteEntry,
+      entriesByDate,
+      error,
+      fieldOptions,
+      getEntryById,
+      goToNextMonth,
+      goToPreviousMonth,
+      goToToday,
+      loadEntryDetail,
+      loading,
+      lookupLocalPlaces,
+      refreshMonth,
+      selectedDate,
+      selectedEntries,
+      updateEntry,
+    ],
+  )
+
+  return <FoodDiaryContext.Provider value={value}>{children}</FoodDiaryContext.Provider>
+}
+
+export function useFoodDiary() {
+  const context = useContext(FoodDiaryContext)
+
+  if (!context) {
+    throw new Error("useFoodDiary must be used within a FoodDiaryProvider.")
+  }
+
+  return context
+}

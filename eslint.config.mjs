@@ -58,6 +58,6 @@ export default [
         },
     },
     {
-        ignores: [".next/**", "node_modules/**", "lint_output.txt"],
+        ignores: [".next/**", "node_modules/**", "apps/native/.expo/**", "lint_output.txt"],
     },
 ];

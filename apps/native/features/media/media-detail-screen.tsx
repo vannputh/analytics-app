@@ -285,7 +285,10 @@ export function MediaDetailScreen({ entryId }: { entryId: string }) {
         {displayPreferences.showMedium ? <SummaryRow label="Medium" value={currentEntry.medium} /> : null}
         {displayPreferences.showType ? <SummaryRow label="Type" value={currentEntry.type} /> : null}
         {displayPreferences.showLanguage ? (
-          <SummaryRow label="Language" value={currentEntry.language?.join(", ") ?? null} />
+          <SummaryRow
+            label="Language"
+            value={Array.isArray(currentEntry.language) ? currentEntry.language.join(", ") : currentEntry.language ?? null}
+          />
         ) : null}
         {displayPreferences.showTimeTaken ? <SummaryRow label="Time taken" value={timeTaken} /> : null}
         {displayPreferences.showAverageRating ? (

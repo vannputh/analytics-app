@@ -11,16 +11,19 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 - Backend: mixed state. Some provider routes have Expo equivalents; most production traffic still flows through the legacy Next app.
 - Target parity: all current user-facing features, backend integrations, and eventually admin/public surfaces.
 - Design authority: iOS-first, Apple Human Interface Guidelines.
+- Visual direction: monochrome native UI by default, with accent color only when a user explicitly requests it.
 
 ## Where We Are Now
 
 - `Phase 0` is complete.
-- Active work is currently in `Phase 2`, `Phase 3`, and `Phase 4`.
+- Active work is currently in `Phase 2`, `Phase 3`, `Phase 4`, and `Phase 5`.
 - Current repo reality:
   - migration ledger and agent rules have been rewritten for Expo-only delivery
   - shared `packages/domain`, `packages/data`, and `packages/hooks` now exist
+  - shared media and food analytics calculators now live in `packages/domain`, with web analytics screens reduced toward thin route wrappers under `features/analytics`
   - Expo native shell now owns the startup, login, request-access, and profile/logout auth flow
   - the native media tab now ships the full diary workspace with native detail, add/edit, batch, and watch-this flows
+  - native UI polish should keep shipped surfaces monochrome unless a feature specifically needs color or the user asks for it
   - Expo API routes now cover `check-user`, `metadata`, `metadata/search`, `omdb`, `place-search`, `place-details`, `clean-data`, and `execute-actions`
 
 ## Completed So Far
@@ -53,6 +56,7 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 - Shared packages now typecheck independently.
 - Core portable hooks and utilities can now be consumed from Expo without `next/*`, DOM APIs, or server-action imports.
 - Legacy web `lib/*` and `hooks/*` entrypoints now sit on top of the shared layer for the extracted modules.
+- Media and food analytics calculations and drill-down helpers now live in `packages/domain`.
 
 ### Phase 2 advanced
 
@@ -89,6 +93,32 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
   - direct poster upload to Supabase storage from native
 - The legacy web `/media` diary route has been reduced to a native migration notice, and unused web-only diary hooks/components were removed.
 
+### Phase 5 started
+
+- The native food tab now renders a calendar-first diary workspace instead of a placeholder.
+- Shared food calendar helpers now drive:
+  - Monday-start month grid generation
+  - grouped selected-day entry loading
+  - duplicate/log-again draft creation
+  - date selection toggling
+- Shared food repository coverage now includes:
+  - month loading grouped by day
+  - detail loading with images
+  - create, update, and delete
+  - local-only place suggestions from existing entries
+  - field option loading for cuisines, categories, cities, and item categories
+- Current shipped native food scope covers:
+  - month calendar with previous/next/today navigation
+  - selected-day card list with quick add
+  - route-based detail screen with edit, log again, delete, and outbound maps/website actions
+  - form-sheet add/edit flows with native date picker, rating chips, return toggle, item editing, cuisine/tags selection, and local place suggestions
+- Deferred within Phase 5:
+  - Google fallback autocomplete
+  - Google detail autofill from search, place ID, or Maps URL
+  - place-photo ingestion
+  - item photo flows
+  - crop/manual image workflows
+
 ## Deletion Policy
 
 - Legacy Next.js files are **not** reserved for a single final cleanup phase.
@@ -104,7 +134,7 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 | 2 | Stand up Expo shell and native auth | In progress | Final device-level QA and any post-cutover fixes | Expo startup, OTP-only login/request-access, profile/logout, and session restore work |
 | 3 | Port backend to Expo API routes and direct Supabase repositories | In progress | Cloudflare Worker compatibility, service-role paths, upload redesign | No shipped native feature depends on Next backend |
 | 4 | Port media workspace | In progress | Final device QA and any post-parity polish | Media parity shipped for end users |
-| 5 | Port food workspace | Planned | Image, crop, and place enrichment flows need native-safe replacements | Food parity shipped for end users |
+| 5 | Port food workspace | In progress | Place enrichment, image upload, and crop flows still need native-safe replacements | Food parity shipped for end users |
 | 6 | Port analytics and AI | Planned | Native charting and AI route parity | Analytics numbers and AI flows match legacy behavior |
 | 7 | Port admin/public surfaces and remove remaining legacy Next.js surfaces | Planned | Final leftovers after earlier phased cleanup | No Next runtime, routes, or server actions remain |
 
@@ -118,9 +148,9 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 | `/login` | Login and access request | Native screen | 2 | In progress | Expo now owns the auth entry flow; the legacy web login page was removed |
 | `/media` | Media diary | Native screen | 4 | In progress | Native media workspace is live; the legacy Next route is now a migration notice |
 | `/media/analytics` | Media analytics | Native screen | 6 | Planned | Same metrics, native charts |
-| `/movies` | Duplicate media diary route | Deleted | 4 | In progress | Next route now redirects to `/media`; remove the shim once callers are cleaned up |
-| `/movies/analytics` | Duplicate media analytics route | Deleted | 6 | In progress | Next route now redirects to `/media/analytics`; remove the shim once callers are cleaned up |
-| `/food` | Food diary | Native screen | 5 | Planned | Calendar and detail flows port to native |
+| `/movies` | Duplicate media diary route | Deleted | 4 | Completed | Route file removed; `next.config.ts` now owns the compatibility redirect to `/media` |
+| `/movies/analytics` | Duplicate media analytics route | Deleted | 6 | Completed | Route file removed; `next.config.ts` now owns the compatibility redirect to `/media/analytics` |
+| `/food` | Food diary | Native screen | 5 | In progress | Native calendar, detail, duplicate/delete, and add/edit flows now ship; Google enrichment and image workflows remain pending |
 | `/food/analytics` | Food analytics | Native screen | 6 | Planned | Same KPIs and drill-downs |
 | `/admin` | Admin shell | Native screen | 7 | Planned | Delete legacy admin shell once native admin parity exists |
 | `/admin/users` | User management | Native screen | 7 | Planned | Likely behind Expo API routes |
@@ -166,7 +196,7 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 | Edit media entry | media dialogs, server actions | Native sheet + shared repository | 4 | In progress | Native edit sheet now ships with shared media draft rules |
 | Delete media entry | dialogs, server actions | Native actions + shared repository | 4 | In progress | Native detail route now owns destructive confirmation |
 | Rich media fields | media form components | Shared domain types + native form UI | 4 | In progress | Shared draft/metadata helpers now back the native form |
-| Diary sections: Currently Watching | `/media`, `useMediaEntries` | Native screen | 4 | In progress | Native strip now includes progress controls and date editing |
+| Diary sections: Currently Watching | `/media`, `useMediaEntries` | Native screen | 4 | In progress | Native strip now includes progress controls and monochrome native chrome |
 | Diary sections: Watched | `/media`, `useMediaEntries` | Native screen | 4 | In progress | Native cards now open detail and support selection mode |
 | Diary sections: Planned / Plan to Watch | `/media`, `useMediaEntries` | Native screen | 4 | In progress | Native planned section now includes watch-this handoff |
 | Diary sections: On Hold and Dropped | `/media`, `useMediaEntries` | Native screen | 4 | In progress | Native grouped section remains live with detail access |
@@ -180,7 +210,7 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 | Batch edit | `BatchEditDialog` | Native sheet + shared repository | 4 | In progress | Native batch edit sheet now ships |
 | Batch metadata fetch | `useBatchMetadataFetch` | Native batch action + Expo API routes | 4 | In progress | Native selection toolbar now supports metadata fetch |
 | Restart action for dropped/on-hold | media actions | Shared repository + native action | 4 | In progress | Restart now runs through the shared media repository |
-| Watching strip with progress cards | `WatchingSection`, `watching-card` | Native section/cards | 4 | In progress | Native cards now support quick actions and date edits |
+| Watching strip with progress cards | `WatchingSection`, `watching-card` | Native section/cards | 4 | In progress | Native cards now support quick actions and monochrome native chrome |
 | Increment/decrement episodes watched | `watching-card` | Native card actions | 4 | In progress | Native quick actions now ship with haptics |
 | Last watched date picker | `watching-card` | Native date control | 4 | In progress | Native date editing now ships through the strip and detail route |
 | Automatic completion on watched episodes | existing update logic | Shared repository/domain logic | 4 | In progress | Shared episode helpers now enforce the completion rules |
@@ -223,7 +253,7 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 | KPI: unique genres | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
 | KPI: unique languages | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
 | KPI: platform count | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| Filter-aware analytics calculations | filter logic + metrics hooks | Shared domain/hooks | 1 / 6 | In progress | Shared filter logic and media/food metric hooks are extracted |
+| Filter-aware analytics calculations | filter logic + metrics hooks | Shared domain/hooks | 1 / 6 | In progress | Shared filter logic plus media/food analytics calculators now live in `packages/domain`; hooks are thin wrappers |
 | Spending by month chart | charts | Native chart renderer | 6 | Planned | |
 | Watch time by month chart | charts | Native chart renderer | 6 | Planned | |
 | Completed items by month chart | charts | Native chart renderer | 6 | Planned | |
@@ -236,15 +266,15 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 
 | Feature | Current Source | Target Destination | Target Phase | Status | Parity Notes |
 | --- | --- | --- | --- | --- | --- |
-| Month calendar diary | `FoodCalendarView` | Native calendar screen | 5 | Planned | Native-first calendar or list hybrid |
-| Day-level entry counts and quick add | `FoodCalendarView` | Native calendar interactions | 5 | Planned | Preserve quick-add semantics |
-| Click day to view entries | `FoodCalendarView` | Native drill-in screen | 5 | Planned | |
-| Add food entry for selected date | `FoodAddDialog` | Native sheet | 5 | Planned | |
-| View food entry | `FoodDetailsDialog` | Native detail screen | 5 | Planned | |
-| Edit food entry | `FoodAddDialog` | Native sheet | 5 | Planned | |
-| Duplicate/log again | detail dialog | Native action + template form | 5 | Planned | Preserve templating |
-| Delete food entry | detail dialog | Native action + shared repository | 5 | Planned | |
-| Local-first restaurant autocomplete | `useFoodPlaceAutocomplete` | Shared hook + native UI | 5 | Planned | Preserve local-first order |
+| Month calendar diary | `FoodCalendarView` | Native calendar screen | 5 | In progress | Native calendar-first screen now ships in Expo |
+| Day-level entry counts and quick add | `FoodCalendarView` | Native calendar interactions | 5 | In progress | Selected-day quick add now seeds the add sheet date |
+| Click day to view entries | `FoodCalendarView` | Native drill-in screen | 5 | In progress | Day selection now reveals route-backed native cards below the calendar |
+| Add food entry for selected date | `FoodAddDialog` | Native sheet | 5 | In progress | Native form sheet now ships with core diary fields |
+| View food entry | `FoodDetailsDialog` | Native detail screen | 5 | In progress | Native detail route now ships |
+| Edit food entry | `FoodAddDialog` | Native sheet | 5 | In progress | Native edit sheet now ships |
+| Duplicate/log again | detail dialog | Native action + template form | 5 | In progress | Duplicate drafts now flow through shared domain/provider helpers |
+| Delete food entry | detail dialog | Native action + shared repository | 5 | In progress | Native destructive action now ships from detail |
+| Local-first restaurant autocomplete | `useFoodPlaceAutocomplete` | Shared hook + native UI | 5 | In progress | Native form now suggests only prior local places in this slice |
 | Google Maps fallback autocomplete | place-search route | Expo API route + native UI | 3 / 5 | In progress | Route scaffold added |
 | Keyboard navigable autocomplete | current web UI | Native suggestion list | 5 | Planned | Native focus patterns differ |
 | Google detail autofill from suggestion | place-details route | Expo API route + native form | 5 | Planned | |
@@ -373,7 +403,7 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 | Batch upload and CSV parsing utilities | csv utilities | Shared domain/data modules | 1 / 6 | In progress | CSV parsing and sanitation utilities are now in `packages/domain` |
 | Unrouted import route gap | inventory note | Native import flow or explicit deletion | 6 | Planned | Must decide after parity work |
 | Book constants still present though books excluded | shared constants | Deleted or normalized shared model | 4 / 7 | Planned | Prefer deleting alongside media cleanup if safe |
-| Redundant `/movies` parity with `/media` | route duplication | Deleted | 4 | In progress | Duplicate Next pages now redirect to `/media` and `/media/analytics` |
+| Redundant `/movies` parity with `/media` | route duplication | Deleted | 4 | Completed | Route files were removed; Next compatibility now lives only in `next.config.ts` redirects |
 
 ## Cleanup Ledger
 
@@ -395,6 +425,7 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 | `proxy.ts` | Native gating fully replaces legacy page protection | Removed | Deleted with the web auth cutover |
 | `components/auth/*` | Native login/request-access UI ships in Expo | Removed | Deleted with the web auth cutover |
 | `components/landing/*` | Legacy web landing is intentionally removed | Removed | Deleted and replaced by a minimal root notice |
-| `/movies` route pair | Media and analytics parity are verified | Reduced | Routes now redirect to `/media` and `/media/analytics`; final file removal can happen after link cleanup |
+| `/movies` route pair | Media and analytics parity are verified | Removed | Route files were deleted; only `next.config.ts` redirects remain for compatibility |
+| Tracked build/debug artifacts (`apps/native/dist`, package-local `node_modules`, logs, depcheck outputs) | Hygiene sweep | Removed | Generated and diagnostic files were deleted and `.gitignore` now blocks them from returning |
 | Next server actions in `lib/actions.ts`, `lib/food-actions.ts`, `lib/admin-actions.ts` | Shared repositories and Expo API replacements are adopted per feature | Not removed | Delete incrementally, feature by feature |
 | Remaining Next app shell | Public/admin parity shipped in Expo | Not removed | This is the true final cleanup bucket |

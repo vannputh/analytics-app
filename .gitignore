@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+**/node_modules/
 /.pnp
 .pnp.js
 
@@ -14,6 +15,7 @@
 
 # expo
 .expo/
+apps/native/dist/
 
 # production
 /build
@@ -21,11 +23,14 @@
 # misc
 .DS_Store
 *.pem
+*.log
 
 # debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+depcheck*.json
+*_log.txt
 
 # local env files
 .env*.local

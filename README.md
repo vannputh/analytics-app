@@ -1,6 +1,6 @@
 # Media Review
 
-A comprehensive media tracking and analytics application built with Next.js, React, and Supabase. Track movies, TV shows, podcasts, and live theatre performances with detailed analytics, filtering, and metadata integration. Also includes a food & drinks tracking workspace with restaurant reviews and dining analytics.
+An Expo-first migration repo for media and food tracking backed by Supabase. The native application lives in `apps/native`, while the root Next.js app remains as temporary compatibility scaffolding for web-only food, admin, and legacy backend surfaces that have not been ported yet.
 
 ## Table of Contents
 
@@ -32,7 +32,14 @@ A comprehensive media tracking and analytics application built with Next.js, Rea
 
 ## Overview
 
-Media Review is a full-stack web application that allows users to track and analyze their media consumption and dining experiences. The application is built with a modern tech stack focusing on performance, user experience, and scalability.
+Media Review is in the middle of a migration from Next.js to Expo Router. Today the shipped auth and media diary experience are native-first, while analytics, food, admin, and some privileged API paths still have compatibility code in the root web app.
+
+## Migration Status
+
+- `apps/native` is the primary application shell.
+- `packages/domain`, `packages/data`, and `packages/hooks` hold the shared migration foundation.
+- Root `app/` routes should be treated as legacy scaffolding unless a feature is still explicitly web-only.
+- The current source of truth for phase status and deletion rules is [`docs/phase.md`](docs/phase.md).
 
 ### Key Capabilities
 
@@ -118,7 +125,7 @@ Media Review is a full-stack web application that allows users to track and anal
 
 ### 👥 User Management
 
-- **Authentication**: Email/password authentication via Supabase Auth
+- **Authentication**: OTP-first authentication with approval checks via Supabase Auth
 - **User Approval System**: Admin-controlled user approval workflow
 - **Admin Panel**: Manage users, approve/reject requests, and view system stats
 - **Profile Management**: User profiles with preferences and settings
@@ -229,22 +236,18 @@ Redirect to App ← Approval Check ← Profile Status ← Database Query
 
 #### Authentication Flow
 
-1. **User Login**:
-   - User enters email on login page
-   - System checks if user exists via `/api/auth/check-user`
-   - If exists, Supabase Auth sends magic link
-   - User clicks link, redirected to `/auth/callback`
+1. **Native-first sign-in**:
+   - The Expo app restores the Supabase session at startup.
+   - New sign-ins use OTP entry rather than the removed web login flow.
+   - Approval state is checked against `user_profiles` before the native shell unlocks the app.
 
-2. **Callback Processing**:
-   - Middleware validates session
-   - Checks user profile status (`pending`, `approved`, `rejected`)
-   - Only approved users can access the app
-   - Session cookie is set
+2. **Compatibility checks**:
+   - Expo API `auth/check-user` handles approval-aware auth checks.
+   - Remaining web-only admin and food surfaces still use the root Next.js app while they are being migrated.
 
 3. **Session Management**:
-   - Middleware validates session on every request
-   - Unauthenticated users redirected to `/login`
-   - Session refreshed automatically by Supabase
+   - Native auth state is the primary gate for shipped flows.
+   - Remaining web surfaces still rely on existing Supabase session handling until they are ported.
 
 #### Authorization Model
 
@@ -516,68 +519,34 @@ END;
 $$;
 ```
 
-### Next.js Configuration
+### Web Compatibility Configuration
 
-Key configurations in `next.config.ts`:
+Key configurations in `next.config.ts` support the remaining legacy web surface:
 
-- **Turbopack**: Enabled for faster development
+- **Turbopack**: Enabled for the root workspace
 - **Image Optimization**: Remote patterns configured for Supabase and TMDB
-- **Package Optimization**: Tree-shaking for large libraries
-- **Server Actions**: Body size limit set to 10MB for file uploads
-- **Redirects**: Legacy route redirects (`/movies` → `/media`)
+- **Package Optimization**: Tree-shaking for large web-only libraries
+- **Server Actions**: Body size limit retained for legacy upload/admin flows
+- **Redirects**: Compatibility redirects remain for legacy paths such as `/movies` → `/media`
 
 ## Project Structure
 
 ```
 media-review/
-├── app/                          # Next.js App Router
-│   ├── (auth)/                   # Auth-related routes
-│   │   ├── login/                # Login page
-│   │   └── auth/                  # Auth callbacks
-│   │       └── callback/          # OAuth callback handler
-│   ├── admin/                     # Admin panel
-│   │   ├── page.tsx               # Admin dashboard
-│   │   ├── users/                 # User management
-│   │   └── requests/              # Approval requests
-│   ├── api/                       # API routes
-│   │   ├── auth/                  # Authentication endpoints
-│   │   │   └── check-user/        # User existence check
-│   │   ├── metadata/              # Metadata fetching
-│   │   │   └── search/             # Metadata search
-│   │   ├── omdb/                  # OMDB integration
-│   │   ├── upload/                 # File upload handler
-│   │   ├── ai-query/               # AI query endpoint
-│   │   ├── execute-actions/        # AI action execution
-│   │   ├── clean-data/             # Data cleaning utilities
-│   │   └── maps/                   # Google Maps integration
-│   ├── food/                      # Food workspace
-│   │   ├── page.tsx               # Food entries list
-│   │   ├── analytics/             # Food analytics
-│   │   └── layout.tsx              # Food workspace layout
-│   ├── media/                     # Media workspace
-│   │   ├── page.tsx               # Media entries list
-│   │   ├── analytics/             # Media analytics
-│   │   └── add/                   # Add/edit entry
-│   ├── layout.tsx                 # Root layout
-│   ├── page.tsx                   # Landing page
-│   └── globals.css                # Global styles
-├── components/                     # React components
-│   ├── admin/                     # Admin components
-│   │   ├── AdminLayout.tsx
-│   │   ├── UsersTable.tsx
-│   │   └── RequestsTable.tsx
-│   ├── analytics/                 # Analytics components
-│   │   ├── AnalyticsCharts.tsx
-│   │   ├── GlobalFilterBar.tsx
-│   │   ├── KPIGrid.tsx
-│   │   ├── FoodAnalyticsCharts.tsx
-│   │   └── GenericAnalyticsDashboard.tsx
-│   ├── auth/                      # Auth components
-│   │   ├── LoginForm.tsx
-│   │   ├── SignupForm.tsx
-│   │   └── OtpForm.tsx
-│   ├── charts/                    # Chart components
-│   │   ├── SimpleBarChart.tsx
+├── apps/
+│   └── native/                    # Expo Router app and Expo API routes
+├── app/                           # Legacy Next.js compatibility routes and APIs
+├── features/
+│   └── analytics/                 # Analytics feature entrypoints shared by web migration work
+├── components/                    # Web UI building blocks still used by compatibility screens
+├── packages/
+│   ├── domain/                    # Pure types, analytics calculators, filters, domain rules
+│   ├── data/                      # Repositories and Supabase-facing data access
+│   └── hooks/                     # Framework-light hooks over shared logic
+├── docs/
+│   └── phase.md                   # Migration ledger and cleanup policy
+├── lib/                           # Remaining Next-specific legacy services and actions
+└── hooks/                         # Legacy web re-export entrypoints over shared packages
 │   │   ├── SimplePieChart.tsx
 │   │   └── AreaChartBase.tsx
 │   ├── filter-components/         # Filter UI components

@@ -1,5 +1,7 @@
 import { ActivityIndicator, Text, View } from "react-native"
 
+import { AuthScreenShell } from "@/features/auth/auth-screen-shell"
+
 interface AuthStartupScreenProps {
   detail: string
   loading?: boolean
@@ -12,62 +14,12 @@ export function AuthStartupScreen({
   title,
 }: AuthStartupScreenProps) {
   return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        padding: 24,
-        backgroundColor: "#000000",
-      }}
-    >
-      <View
-        style={{
-          flex: 1,
-          width: "100%",
-          maxWidth: 420,
-          alignSelf: "center",
-          justifyContent: "flex-end",
-          gap: 24,
-        }}
-      >
-        <Text
-          selectable
-          style={{
-            textAlign: "center",
-            fontSize: 28,
-            fontWeight: "700",
-            letterSpacing: -0.8,
-            color: "#FFFFFF",
-            textTransform: "lowercase",
-          }}
-        >
-          analytics
-        </Text>
-
-        <View
-          style={{
-            minHeight: 560,
-            gap: 16,
-            padding: 24,
-            justifyContent: "flex-end",
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
-            borderBottomLeftRadius: 0,
-            borderBottomRightRadius: 0,
-            borderCurve: "continuous",
-            backgroundColor: "#FFFFFF",
-          }}
-        >
-          <Text selectable style={{ fontSize: 28, fontWeight: "700", color: "#111111" }}>
-            {title}
-          </Text>
-          <Text selectable style={{ fontSize: 15, lineHeight: 22, color: "#52525B" }}>
-            {detail}
-          </Text>
-
+    <AuthScreenShell title={title} detail={detail}>
+      {({ dense, inputPaddingVertical }) => (
+        <View>
           <View
             style={{
-              minHeight: 54,
+              minHeight: dense ? 50 : 54,
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
@@ -76,7 +28,7 @@ export function AuthStartupScreen({
               borderWidth: 1,
               borderColor: "#E4E4E7",
               paddingHorizontal: 16,
-              paddingVertical: 14,
+              paddingVertical: inputPaddingVertical,
               backgroundColor: "#FAFAFA",
             }}
           >
@@ -88,7 +40,7 @@ export function AuthStartupScreen({
             </Text>
           </View>
         </View>
-      </View>
-    </View>
+      )}
+    </AuthScreenShell>
   )
 }

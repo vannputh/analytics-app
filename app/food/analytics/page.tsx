@@ -1,7 +1,7 @@
 import { getFoodEntries, getUniqueCuisineTypes, getUniqueItemCategories, getUniqueCities, getUniqueCategories } from "@/lib/food-actions"
 import { PageHeader } from "@/components/page-header"
-import { AnalyticsClient } from "./analytics-client"
 import { AlertCircle } from "lucide-react"
+import { FoodAnalyticsScreen } from "@/features/analytics/food/food-analytics-screen"
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +29,7 @@ export default async function FoodAnalyticsPage() {
         return (
             <div className="min-h-screen bg-background">
                 <PageHeader title="Food Analytics" />
-                <AnalyticsClient
+                <FoodAnalyticsScreen
                     initialEntries={entriesResult.data || []}
                     cuisineTypes={cuisinesResult.success ? cuisinesResult.data : []}
                     itemCategories={itemCategoriesResult.success ? itemCategoriesResult.data : []}
@@ -55,4 +55,3 @@ export default async function FoodAnalyticsPage() {
         )
     }
 }
-

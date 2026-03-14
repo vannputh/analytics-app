@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test:shared": "bun run --filter '@analytics/domain' test && bun run --filter '@analytics/data' test && bun run --filter '@analytics/hooks' test",
     "typecheck": "tsc --noEmit",
     "typecheck:shared": "bun run --filter '@analytics/domain' typecheck && bun run --filter '@analytics/data' typecheck && bun run --filter '@analytics/hooks' typecheck",
     "web:dev": "next dev",
