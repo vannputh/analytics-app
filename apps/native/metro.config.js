@@ -4,15 +4,17 @@ const { getDefaultConfig } = require("expo/metro-config")
 const config = getDefaultConfig(__dirname)
 const rootNodeModules = path.resolve(__dirname, "../../node_modules")
 
-// Allow Metro to resolve packages hoisted to the workspace root
-config.resolver.nodeModulesPaths = [
-  ...(config.resolver.nodeModulesPaths ?? []),
-  rootNodeModules,
-]
+// Force Metro to resolve from the workspace root to avoid duplicate local installs
+// under apps/native/node_modules after SDK upgrades.
+config.resolver.nodeModulesPaths = [rootNodeModules]
+config.resolver.disableHierarchicalLookup = true
+
+const workspaceRoot = path.resolve(__dirname, "../..")
 
 config.watchFolders = [
   ...(config.watchFolders ?? []),
   rootNodeModules,
+  workspaceRoot,
 ]
 
 config.resolver.extraNodeModules = {

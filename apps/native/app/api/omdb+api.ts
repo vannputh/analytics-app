@@ -45,7 +45,7 @@ export async function GET(request: Request) {
       return Response.json({ error: "OMDB API key not configured" }, { status: 500 })
     }
 
-    const omdbUrl = new URL("http://www.omdbapi.com/")
+    const omdbUrl = new URL("https://www.omdbapi.com/")
     omdbUrl.searchParams.set("apikey", OMDB_API_KEY)
     omdbUrl.searchParams.set("t", title)
 

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 
 import type {
   FilterState,
@@ -12,6 +12,7 @@ import {
   buildInitialEpisodeHistory,
   buildMediaEntryPayload,
   addEpisodeHistoryRecord,
+  applyFilters,
   defaultFilterState,
   deleteEpisodeHistoryRecord,
   extractFilterOptions,
@@ -28,24 +29,29 @@ import {
 import { useAuth } from "@/components/auth-provider"
 import { buildApiUrl } from "@/lib/api"
 import { getNativeConfigurationError } from "@/lib/config"
-import { deriveMediaDiaryState, type DerivedMediaDiaryState } from "@/features/media/media-diary-state"
+import {
+  createMediaDiaryAreaPersistScheduler,
+  resolvePersistedMediaDiaryArea,
+  shouldPersistMediaDiaryArea,
+} from "@/features/media/media-diary-active-area-persistence"
+import {
+  DEFAULT_MEDIA_DIARY_AREA,
+  deriveMediaDiaryState,
+  normalizeMediaDiaryArea,
+  type DerivedMediaDiaryState,
+} from "@/features/media/media-diary-state"
+import {
+  fetchMetadataFromApi,
+  searchMetadataFromApi,
+} from "@/features/media/media-metadata-client"
 import { supabase } from "@/lib/supabase"
 import {
   DEFAULT_MEDIA_DISPLAY_PREFERENCES,
+  type MediaDiaryArea,
   type MediaBatchEditPayload,
   type MediaDisplayPreferences,
-  type MediaSearchResult,
+  type MetadataSearchResult,
 } from "@/features/media/media-types"
-
-interface MetadataResponseBody {
-  error?: string
-  metadata?: MediaMetadata
-}
-
-interface MetadataSearchResponseBody {
-  error?: string
-  results?: MediaSearchResult[]
-}
 
 interface UploadPosterInput {
   contentType: string
@@ -60,6 +66,7 @@ interface UpdateWatchingDateInput {
 }
 
 interface MediaDiaryContextValue extends DerivedMediaDiaryState {
+  activeArea: MediaDiaryArea
   allEntries: MediaEntry[]
   batchEditSelectedEntries(input: MediaBatchEditPayload): Promise<MediaEntry[]>
   batchFetchMetadata(): Promise<void>
@@ -78,15 +85,14 @@ interface MediaDiaryContextValue extends DerivedMediaDiaryState {
   refreshEntries(): Promise<void>
   refreshing: boolean
   restartEntry(id: string): Promise<MediaEntry>
-  searchMetadata(query: string): Promise<MediaSearchResult[]>
-  searchQuery: string
+  searchMetadata(query: string): Promise<MetadataSearchResult[]>
   selectedEntries: MediaEntry[]
   selectedEntryIds: string[]
   selectionMode: boolean
+  setActiveArea(nextArea: MediaDiaryArea): void
   setActiveWatchThisEntryId(entryId: string | null): void
   setDisplayPreference(key: keyof MediaDisplayPreferences, value: boolean): Promise<void>
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>
-  setSearchQuery: React.Dispatch<React.SetStateAction<string>>
   setSelectionMode(nextValue: boolean): void
   toggleEntrySelection(id: string): void
   updateEntry(id: string, draft: Partial<MediaDraft>): Promise<MediaEntry>
@@ -98,6 +104,7 @@ interface MediaDiaryContextValue extends DerivedMediaDiaryState {
 }
 
 const DISPLAY_PREFERENCES_KEY = "native-media-display-preferences"
+const ACTIVE_AREA_KEY = "native-media-active-area"
 const MediaDiaryContext = createContext<MediaDiaryContextValue | null>(null)
 
 function replaceEntry(entries: MediaEntry[], nextEntry: MediaEntry) {
@@ -110,10 +117,6 @@ function replaceEntry(entries: MediaEntry[], nextEntry: MediaEntry) {
   return entries.map((entry) => (entry.id === nextEntry.id ? nextEntry : entry))
 }
 
-async function parseJsonResponse<T>(response: Response): Promise<T> {
-  return (await response.json().catch(() => ({}))) as T
-}
-
 export function MediaDiaryProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
   const userId = user?.id ?? null
@@ -122,14 +125,18 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<FilterState>(defaultFilterState)
-  const [searchQuery, setSearchQuery] = useState("")
   const [selectionMode, setSelectionModeState] = useState(false)
   const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([])
   const [displayPreferences, setDisplayPreferences] = useState<MediaDisplayPreferences>(
     DEFAULT_MEDIA_DISPLAY_PREFERENCES,
   )
+  const [activeArea, setActiveAreaState] = useState<MediaDiaryArea>(DEFAULT_MEDIA_DIARY_AREA)
   const [displayPreferencesLoaded, setDisplayPreferencesLoaded] = useState(false)
+  const [activeAreaLoaded, setActiveAreaLoaded] = useState(false)
   const [activeWatchThisEntryId, setActiveWatchThisEntryId] = useState<string | null>(null)
+  const persistedActiveAreaRef = useRef<MediaDiaryArea>(DEFAULT_MEDIA_DIARY_AREA)
+  const persistActiveAreaRef = useRef<(nextArea: MediaDiaryArea) => Promise<void>>(async () => {})
+  const activeAreaPersistSchedulerRef = useRef<ReturnType<typeof createMediaDiaryAreaPersistScheduler> | null>(null)
 
   const configurationError = getNativeConfigurationError()
   const mediaRepository = useMemo(() => (supabase ? createMediaRepository(supabase) : null), [])
@@ -140,8 +147,8 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
   )
 
   const derivedState = useMemo(
-    () => deriveMediaDiaryState(allEntries, filters, searchQuery),
-    [allEntries, filters, searchQuery],
+    () => deriveMediaDiaryState(allEntries, filters),
+    [allEntries, filters],
   )
 
   const selectedEntries = useMemo(
@@ -189,6 +196,30 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
     [configurationError, mediaRepository],
   )
 
+  const persistActiveArea = useCallback(
+    async (nextArea: MediaDiaryArea) => {
+      if (!preferenceRepository || !userId) {
+        return
+      }
+
+      await preferenceRepository.setUserPreference(userId, ACTIVE_AREA_KEY, nextArea)
+    },
+    [preferenceRepository, userId],
+  )
+
+  persistActiveAreaRef.current = persistActiveArea
+
+  if (!activeAreaPersistSchedulerRef.current) {
+    activeAreaPersistSchedulerRef.current = createMediaDiaryAreaPersistScheduler({
+      persist: async (nextArea) => {
+        await persistActiveAreaRef.current(nextArea)
+        persistedActiveAreaRef.current = nextArea
+      },
+    })
+  }
+
+  const activeAreaPersistScheduler = activeAreaPersistSchedulerRef.current
+
   useEffect(() => {
     void loadEntries("initial")
   }, [loadEntries])
@@ -196,7 +227,10 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (!preferenceRepository || !userId) {
       setDisplayPreferences(DEFAULT_MEDIA_DISPLAY_PREFERENCES)
+      setActiveAreaState(DEFAULT_MEDIA_DIARY_AREA)
+      persistedActiveAreaRef.current = DEFAULT_MEDIA_DIARY_AREA
       setDisplayPreferencesLoaded(true)
+      setActiveAreaLoaded(true)
       return
     }
 
@@ -211,30 +245,37 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       }
 
       try {
-        const saved = await repository.getUserPreference<Partial<MediaDisplayPreferences>>(
-          nextUserId,
-          DISPLAY_PREFERENCES_KEY,
-        )
+        const [savedPreferences, savedArea] = await Promise.all([
+          repository.getUserPreference<Partial<MediaDisplayPreferences>>(nextUserId, DISPLAY_PREFERENCES_KEY),
+          repository.getUserPreference<string>(nextUserId, ACTIVE_AREA_KEY),
+        ])
 
         if (!active) {
           return
         }
 
-        if (saved) {
+        if (savedPreferences) {
           setDisplayPreferences({
             ...DEFAULT_MEDIA_DISPLAY_PREFERENCES,
-            ...saved,
+            ...savedPreferences,
           })
         } else {
           setDisplayPreferences(DEFAULT_MEDIA_DISPLAY_PREFERENCES)
         }
+
+        const restoredArea = resolvePersistedMediaDiaryArea(savedArea)
+        setActiveAreaState(restoredArea)
+        persistedActiveAreaRef.current = restoredArea
       } catch {
         if (active) {
           setDisplayPreferences(DEFAULT_MEDIA_DISPLAY_PREFERENCES)
+          setActiveAreaState(DEFAULT_MEDIA_DIARY_AREA)
+          persistedActiveAreaRef.current = DEFAULT_MEDIA_DIARY_AREA
         }
       } finally {
         if (active) {
           setDisplayPreferencesLoaded(true)
+          setActiveAreaLoaded(true)
         }
       }
     }
@@ -245,6 +286,26 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       active = false
     }
   }, [preferenceRepository, userId])
+
+  useEffect(() => {
+    if (
+      !shouldPersistMediaDiaryArea({
+        activeArea,
+        activeAreaLoaded,
+        persistedArea: persistedActiveAreaRef.current,
+      })
+    ) {
+      return
+    }
+
+    activeAreaPersistScheduler.queue(activeArea)
+  }, [activeArea, activeAreaLoaded, activeAreaPersistScheduler])
+
+  useEffect(() => {
+    return () => {
+      activeAreaPersistScheduler.cancel()
+    }
+  }, [activeAreaPersistScheduler])
 
   const persistDisplayPreferences = useCallback(
     async (nextPreferences: MediaDisplayPreferences) => {
@@ -391,14 +452,9 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       return []
     }
 
-    const response = await fetch(buildApiUrl(`/api/metadata/search?q=${encodeURIComponent(trimmed)}`))
-    const result = await parseJsonResponse<MetadataSearchResponseBody>(response)
-
-    if (!response.ok) {
-      throw new Error(result.error ?? "Failed to search metadata")
-    }
-
-    return result.results ?? []
+    return await searchMetadataFromApi(
+      buildApiUrl(`/api/metadata/search?q=${encodeURIComponent(trimmed)}`),
+    )
   }, [])
 
   const fetchMetadata = useCallback(async (params: Record<string, string | undefined>) => {
@@ -410,14 +466,7 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       }
     }
 
-    const response = await fetch(buildApiUrl(`/api/metadata?${searchParams.toString()}`))
-    const result = await parseJsonResponse<MetadataResponseBody>(response)
-
-    if (!response.ok || !result.metadata) {
-      throw new Error(result.error ?? "Failed to fetch metadata")
-    }
-
-    return result.metadata
+    return await fetchMetadataFromApi(buildApiUrl(`/api/metadata?${searchParams.toString()}`))
   }, [])
 
   const batchFetchMetadata = useCallback(async () => {
@@ -425,7 +474,8 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       throw new Error(configurationError ?? "Native configuration is incomplete.")
     }
 
-    const entries = selectedEntries.length ? selectedEntries : derivedState.filteredWatched
+    const filteredWatchedEntries = applyFilters(derivedState.diaryEntries.watched, filters)
+    const entries = selectedEntries.length ? selectedEntries : filteredWatchedEntries
 
     for (const entry of entries) {
       if (!entry.title?.trim()) {
@@ -450,8 +500,9 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
     }
   }, [
     configurationError,
-    derivedState.filteredWatched,
+    derivedState.diaryEntries.watched,
     fetchMetadata,
+    filters,
     mediaRepository,
     selectedEntries,
     upsertEntry,
@@ -590,9 +641,18 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
     [displayPreferences, displayPreferencesLoaded, persistDisplayPreferences],
   )
 
+  const setActiveArea = useCallback(
+    (nextArea: MediaDiaryArea) => {
+      const normalizedArea = normalizeMediaDiaryArea(nextArea)
+      setActiveAreaState(normalizedArea)
+    },
+    [],
+  )
+
   const value = useMemo<MediaDiaryContextValue>(
     () => ({
       ...derivedState,
+      activeArea,
       allEntries,
       batchEditSelectedEntries,
       batchFetchMetadata,
@@ -614,14 +674,13 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       refreshing,
       restartEntry,
       searchMetadata,
-      searchQuery,
       selectedEntries,
       selectedEntryIds,
       selectionMode,
+      setActiveArea,
       setActiveWatchThisEntryId,
       setDisplayPreference,
       setFilters,
-      setSearchQuery,
       setSelectionMode,
       toggleEntrySelection,
       updateEntry,
@@ -632,6 +691,7 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       watchThisEntry,
     }),
     [
+      activeArea,
       allEntries,
       batchEditSelectedEntries,
       batchFetchMetadata,
@@ -652,10 +712,10 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       refreshing,
       restartEntry,
       searchMetadata,
-      searchQuery,
       selectedEntries,
       selectedEntryIds,
       selectionMode,
+      setActiveArea,
       setDisplayPreference,
       setSelectionMode,
       toggleEntrySelection,

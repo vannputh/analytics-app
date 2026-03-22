@@ -15,7 +15,7 @@ const config: ExpoConfig = {
   web: {
     output: "server",
   },
-  plugins: ["expo-router"],
+  plugins: ["expo-router", "expo-image", "expo-secure-store"],
   experiments: {
     typedRoutes: true,
   },

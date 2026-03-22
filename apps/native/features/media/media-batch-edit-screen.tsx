@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native"
+import { Alert, ScrollView, Text, TextInput, View } from "react-native"
 
 import { router } from "expo-router"
 
@@ -9,6 +9,7 @@ import {
   DEFAULT_BATCH_EDIT_FORM_STATE,
   type BatchEditFormState,
 } from "@/features/media/media-types"
+import { MediaButton } from "@/features/media/media-button"
 import { useMediaDiary } from "@/features/media/media-diary-provider"
 
 function Surface({ children }: { children: React.ReactNode }) {
@@ -155,41 +156,16 @@ export function MediaBatchEditScreen() {
       </Surface>
 
       <View style={{ flexDirection: "row", gap: 12 }}>
-        <Pressable
-          onPress={() => router.back()}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 18,
-            borderCurve: "continuous",
-            paddingVertical: 16,
-            backgroundColor: "#E2E8F0",
-          }}
-        >
-          <Text selectable style={{ fontSize: 16, fontWeight: "700", color: "#0F172A" }}>
-            Cancel
-          </Text>
-        </Pressable>
-        <Pressable
+        <MediaButton label="Cancel" onPress={() => router.back()} style={{ flex: 1 }} variant="secondary" />
+        <MediaButton
+          disabled={saving}
+          label={saving ? "Applying…" : "Apply"}
           onPress={() => {
             void handleApply()
           }}
-          disabled={saving}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 18,
-            borderCurve: "continuous",
-            paddingVertical: 16,
-            backgroundColor: saving ? "#93C5FD" : "#2563EB",
-          }}
-        >
-          <Text selectable style={{ fontSize: 16, fontWeight: "700", color: "#FFFFFF" }}>
-            {saving ? "Applying…" : "Apply"}
-          </Text>
-        </Pressable>
+          style={{ flex: 1 }}
+          variant="primary"
+        />
       </View>
     </ScrollView>
   )

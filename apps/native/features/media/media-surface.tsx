@@ -5,7 +5,7 @@ import {
   MEDIA_CARD_BACKGROUND,
   MEDIA_CARD_BORDER,
   MEDIA_CARD_SHADOW,
-  MEDIA_CARD_RADIUS,
+  MEDIA_PANEL_RADIUS,
 } from "@/features/media/media-ui"
 
 export function MediaSurface({
@@ -28,7 +28,7 @@ export function MediaSurface({
     {
       gap,
       padding,
-      borderRadius: MEDIA_CARD_RADIUS,
+      borderRadius: MEDIA_PANEL_RADIUS,
       borderCurve: "continuous",
       borderWidth: 1,
       borderColor: MEDIA_CARD_BORDER,

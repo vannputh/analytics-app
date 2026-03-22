@@ -1,6 +1,15 @@
-import { Pressable, Text, View } from "react-native"
+import { StyleSheet, Text, View } from "react-native"
 
 import type { MediaMetadata, MediaMetadataOverrideField } from "@analytics/domain"
+
+import { MediaButton } from "@/features/media/media-button"
+
+const C = {
+  surface: "#1C1C1E",
+  border: "rgba(255,255,255,0.12)",
+  label: "#A1A1AA",
+  text: "#FFFFFF",
+}
 
 function formatMetadataValue(value: unknown) {
   if (Array.isArray(value)) {
@@ -38,17 +47,18 @@ export function MediaMetadataReview({
       style={{
         gap: 14,
         padding: 18,
-        borderRadius: 24,
+        borderRadius: 20,
         borderCurve: "continuous",
-        backgroundColor: "#FFFFFF",
-        boxShadow: "0 12px 30px rgba(15, 23, 42, 0.08)",
+        backgroundColor: C.surface,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: C.border,
       }}
     >
       <View style={{ gap: 4 }}>
-        <Text selectable style={{ fontSize: 17, fontWeight: "700", color: "#0F172A" }}>
+        <Text selectable style={{ fontSize: 17, fontWeight: "600", color: C.text }}>
           Review metadata changes
         </Text>
-        <Text selectable style={{ fontSize: 14, lineHeight: 20, color: "#475569" }}>
+        <Text selectable style={{ fontSize: 15, lineHeight: 22, color: C.label }}>
           Select the fetched fields you want to overwrite.
         </Text>
       </View>
@@ -58,61 +68,23 @@ export function MediaMetadataReview({
           const active = overrideFields.includes(field)
 
           return (
-            <Pressable
+            <MediaButton
               key={field}
+              align="leading"
+              detail={formatMetadataValue(pendingMetadata[field])}
+              label={field.replace(/_/g, " ")}
               onPress={() => onToggleField(field)}
-              style={{
-                gap: 6,
-                borderRadius: 18,
-                borderCurve: "continuous",
-                padding: 14,
-                backgroundColor: active ? "#DBEAFE" : "#F8FAFC",
-              }}
-            >
-              <Text selectable style={{ fontSize: 14, fontWeight: "700", color: "#0F172A" }}>
-                {field.replace(/_/g, " ")}
-              </Text>
-              <Text selectable style={{ fontSize: 13, lineHeight: 18, color: "#334155" }}>
-                {formatMetadataValue(pendingMetadata[field])}
-              </Text>
-            </Pressable>
+              selected={active}
+              tone="dark"
+              variant="chip"
+            />
           )
         })}
       </View>
 
       <View style={{ flexDirection: "row", gap: 12 }}>
-        <Pressable
-          onPress={onDiscard}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 18,
-            borderCurve: "continuous",
-            paddingVertical: 14,
-            backgroundColor: "#E2E8F0",
-          }}
-        >
-          <Text selectable style={{ fontSize: 15, fontWeight: "700", color: "#0F172A" }}>
-            Discard
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={onApply}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 18,
-            borderCurve: "continuous",
-            paddingVertical: 14,
-            backgroundColor: "#2563EB",
-          }}
-        >
-          <Text selectable style={{ fontSize: 15, fontWeight: "700", color: "#FFFFFF" }}>
-            Apply
-          </Text>
-        </Pressable>
+        <MediaButton label="Discard" onPress={onDiscard} style={{ flex: 1 }} tone="dark" variant="secondary" />
+        <MediaButton label="Apply" onPress={onApply} style={{ flex: 1 }} tone="dark" variant="primary" />
       </View>
     </View>
   )

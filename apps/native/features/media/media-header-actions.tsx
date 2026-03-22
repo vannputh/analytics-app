@@ -2,67 +2,47 @@ import { ActionSheetIOS, Alert, Pressable, View } from "react-native"
 
 import { router } from "expo-router"
 
+import { countActiveMediaFilters } from "@/features/media/media-filter-utils"
 import { useMediaDiary } from "@/features/media/media-diary-provider"
-import { MEDIA_PRIMARY_TINT } from "@/features/media/media-ui"
 import { Symbol } from "@/components/symbol"
-
-function countActiveFilters(filters: ReturnType<typeof useMediaDiary>["filters"]) {
-  let count = 0
-
-  if (filters.dateFrom) count += 1
-  if (filters.dateTo) count += 1
-  count += filters.genres.length
-  count += filters.mediums.length
-  count += filters.languages.length
-  count += filters.platforms.length
-  count += filters.statuses.length
-  count += filters.types.length
-
-  return count
-}
-
-function HeaderIconButton({
-  icon,
-  onPress,
-}: {
-  icon: string
-  onPress(): void
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      hitSlop={10}
-      onPress={onPress}
-      style={{
-        width: 34,
-        height: 34,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Symbol name={icon} size={22} tintColor={MEDIA_PRIMARY_TINT} />
-    </Pressable>
-  )
-}
+import { MEDIA_PRIMARY_TINT } from "@/features/media/media-ui"
+import { MediaAddHeaderButton } from "@/features/media/media-search-launcher"
 
 export function HeaderActions() {
-  const { filters, selectionMode, setSelectionMode } = useMediaDiary()
-  const activeFilterCount = countActiveFilters(filters)
-  const filterIcon =
-    activeFilterCount > 0
-      ? "line.3.horizontal.decrease.circle.fill"
-      : "line.3.horizontal.decrease.circle"
+  const { diaryEntries, filters, selectionMode, setActiveWatchThisEntryId, setSelectionMode } = useMediaDiary()
+  const activeFilterCount = countActiveMediaFilters(filters)
+  const hasPlannedEntries = diaryEntries.planned.length > 0
+  const menuIcon =
+    activeFilterCount > 0 ? "line.3.horizontal.decrease.circle.fill" : "ellipsis.circle"
 
-  function openOverflowActions() {
+  function openMenuActions() {
     const selectLabel = selectionMode ? "Done Selecting" : "Select Entries"
+    const cancelIndex = hasPlannedEntries ? 4 : 3
 
     const handleIndex = (index: number) => {
       if (index === 0) {
-        router.push("/media/display-preferences")
+        router.push("/media/filters")
         return
       }
 
       if (index === 1) {
+        router.push("/media/display-preferences")
+        return
+      }
+
+      if (hasPlannedEntries && index === 2) {
+        const random = diaryEntries.planned[Math.floor(Math.random() * diaryEntries.planned.length)]
+
+        if (!random) {
+          return
+        }
+
+        setActiveWatchThisEntryId(random.id)
+        router.push("/media/watch-this")
+        return
+      }
+
+      if (index === (hasPlannedEntries ? 3 : 2)) {
         setSelectionMode(!selectionMode)
       }
     }
@@ -70,11 +50,13 @@ export function HeaderActions() {
     if (process.env.EXPO_OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          cancelButtonIndex: 2,
-          options: ["Display Preferences", selectLabel, "Cancel"],
+          cancelButtonIndex: cancelIndex,
+          options: hasPlannedEntries
+            ? ["Filters", "Display Preferences", "Watch This", selectLabel, "Cancel"]
+            : ["Filters", "Display Preferences", selectLabel, "Cancel"],
         },
         (selectedIndex) => {
-          if (selectedIndex === 2) {
+          if (selectedIndex === cancelIndex) {
             return
           }
 
@@ -86,22 +68,46 @@ export function HeaderActions() {
 
     Alert.alert("Media actions", undefined, [
       {
-        text: "Display Preferences",
+        text: "Filters",
         onPress: () => handleIndex(0),
       },
       {
-        text: selectLabel,
+        text: "Display Preferences",
         onPress: () => handleIndex(1),
+      },
+      ...(hasPlannedEntries
+        ? [
+            {
+              text: "Watch This",
+              onPress: () => handleIndex(2),
+            } as const,
+          ]
+        : []),
+      {
+        text: selectLabel,
+        onPress: () => handleIndex(hasPlannedEntries ? 3 : 2),
       },
       { text: "Cancel", style: "cancel" },
     ])
   }
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-      <HeaderIconButton icon={filterIcon} onPress={() => router.push("/media/filters")} />
-      <HeaderIconButton icon="plus.circle.fill" onPress={() => router.push("/media/add")} />
-      <HeaderIconButton icon="ellipsis.circle" onPress={openOverflowActions} />
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <MediaAddHeaderButton />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Media actions"
+        hitSlop={10}
+        onPress={openMenuActions}
+        style={{
+          width: 34,
+          height: 34,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Symbol name={menuIcon} size={22} tintColor={MEDIA_PRIMARY_TINT} />
+      </Pressable>
     </View>
   )
 }

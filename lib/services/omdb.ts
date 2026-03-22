@@ -1,5 +1,7 @@
 // OMDB API service module for movie and TV show metadata
 
+import { fetchProviderJson } from "./provider-fetch";
+
 export interface OMDBResponse {
     Title?: string;
     Year?: string;
@@ -50,44 +52,38 @@ export async function fetchOMDBByTitle(
     apiKey: string,
     options?: { type?: string; year?: string }
 ): Promise<OMDBResponse | null> {
-    try {
-        const params = new URLSearchParams({
-            apikey: apiKey,
-            t: title,
-            plot: "short",
-        });
+    const params = new URLSearchParams({
+        apikey: apiKey,
+        t: title,
+        plot: "short",
+    });
 
-        if (options?.type && (options.type === "movie" || options.type === "series")) {
-            params.append("type", options.type);
-        }
-        if (options?.year) {
-            params.append("y", options.year);
-        }
-
-        const url = `https://www.omdbapi.com/?${params.toString()}`;
-        const response = await fetch(url);
-        return await response.json();
-    } catch (error) {
-        console.error("OMDB fetch error:", error);
-        return null;
+    if (options?.type && (options.type === "movie" || options.type === "series")) {
+        params.append("type", options.type);
     }
+    if (options?.year) {
+        params.append("y", options.year);
+    }
+
+    const url = `https://www.omdbapi.com/?${params.toString()}`;
+    return await fetchProviderJson<OMDBResponse>(url, {
+        operation: `fetching "${title}"`,
+        provider: "omdb",
+    });
 }
 
 export async function fetchOMDBByIMDbId(imdbId: string, apiKey: string): Promise<OMDBResponse | null> {
-    try {
-        const params = new URLSearchParams({
-            apikey: apiKey,
-            i: imdbId,
-            plot: "short",
-        });
+    const params = new URLSearchParams({
+        apikey: apiKey,
+        i: imdbId,
+        plot: "short",
+    });
 
-        const url = `https://www.omdbapi.com/?${params.toString()}`;
-        const response = await fetch(url);
-        return await response.json();
-    } catch (error) {
-        console.error("OMDB fetch by IMDb ID error:", error);
-        return null;
-    }
+    const url = `https://www.omdbapi.com/?${params.toString()}`;
+    return await fetchProviderJson<OMDBResponse>(url, {
+        operation: `looking up IMDb ID ${imdbId}`,
+        provider: "omdb",
+    });
 }
 
 export async function searchOMDB(
@@ -95,28 +91,25 @@ export async function searchOMDB(
     apiKey: string,
     type?: string
 ): Promise<OMDBSearchResult[]> {
-    try {
-        const params = new URLSearchParams({
-            apikey: apiKey,
-            s: query,
-        });
+    const params = new URLSearchParams({
+        apikey: apiKey,
+        s: query,
+    });
 
-        if (type && (type === "movie" || type === "series")) {
-            params.append("type", type);
-        }
-
-        const url = `https://www.omdbapi.com/?${params.toString()}`;
-        const response = await fetch(url);
-        const data: OMDBSearchResponse = await response.json();
-
-        if (data.Response === "True" && data.Search) {
-            return data.Search;
-        }
-        return [];
-    } catch (error) {
-        console.error("OMDB search error:", error);
-        return [];
+    if (type && (type === "movie" || type === "series")) {
+        params.append("type", type);
     }
+
+    const url = `https://www.omdbapi.com/?${params.toString()}`;
+    const data = await fetchProviderJson<OMDBSearchResponse>(url, {
+        operation: `searching metadata for "${query}"`,
+        provider: "omdb",
+    });
+
+    if (data.Response === "True" && data.Search) {
+        return data.Search;
+    }
+    return [];
 }
 
 export async function fetchOMDBSeason(
@@ -124,41 +117,35 @@ export async function fetchOMDBSeason(
     seasonNumber: string,
     apiKey: string
 ): Promise<OMDBResponse | null> {
-    try {
-        const params = new URLSearchParams({
-            apikey: apiKey,
-            i: imdbId,
-            Season: seasonNumber,
-        });
+    const params = new URLSearchParams({
+        apikey: apiKey,
+        i: imdbId,
+        Season: seasonNumber,
+    });
 
-        const url = `https://www.omdbapi.com/?${params.toString()}`;
-        const response = await fetch(url);
-        return await response.json();
-    } catch (error) {
-        console.error("OMDB season fetch error:", error);
-        return null;
-    }
+    const url = `https://www.omdbapi.com/?${params.toString()}`;
+    return await fetchProviderJson<OMDBResponse>(url, {
+        operation: `fetching season ${seasonNumber} for ${imdbId}`,
+        provider: "omdb",
+    });
 }
 
 export async function fetchOMDBEpisodeRuntime(imdbId: string, apiKey: string): Promise<number> {
-    try {
-        const params = new URLSearchParams({
-            apikey: apiKey,
-            i: imdbId,
-        });
-        const url = `https://www.omdbapi.com/?${params.toString()}`;
-        const response = await fetch(url);
-        const data: OMDBEpisodeResponse = await response.json();
+    const params = new URLSearchParams({
+        apikey: apiKey,
+        i: imdbId,
+    });
+    const url = `https://www.omdbapi.com/?${params.toString()}`;
+    const data = await fetchProviderJson<OMDBEpisodeResponse>(url, {
+        operation: `fetching runtime for episode ${imdbId}`,
+        provider: "omdb",
+    });
 
-        if (data.Response === "True" && data.Runtime && data.Runtime !== "N/A") {
-            const match = data.Runtime.match(/(\d+)/);
-            if (match) return parseInt(match[1]);
-        }
-        return 0;
-    } catch (err) {
-        console.error(`Failed to fetch episode ${imdbId}:`, err);
-        return 0;
+    if (data.Response === "True" && data.Runtime && data.Runtime !== "N/A") {
+        const match = data.Runtime.match(/(\d+)/);
+        if (match) return parseInt(match[1]);
     }
+    return 0;
 }
 
 export function mapOMDBType(omdbType?: string): string | null {

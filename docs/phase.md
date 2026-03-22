@@ -2,7 +2,7 @@
 
 ## Mission
 
-Full migration from Next.js to Expo SDK 54, with Expo Router for native screens and Expo API routes for privileged backend logic.
+Full migration from Next.js to Expo SDK 55, with Expo Router for native screens and Expo API routes for privileged backend logic.
 
 ## Current State
 
@@ -83,13 +83,15 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 
 - The native media tab now renders the full native diary workspace instead of a placeholder.
 - Shared media draft, metadata merge, episode history, restart, and field-option helpers now drive the Expo media flows.
+- Shared media entry search helpers now power a dedicated native media search page launched from the bottom search tab, with iOS using the system header search presentation.
 - Shared media repositories now cover entry detail, status history, restart, batch edit, display preferences, and direct poster upload.
 - Current shipped native scope covers:
   - Currently Watching strip
-  - Watched section with inline search
+  - a dedicated bottom-tab search page that always searches across loaded diary entries, using the native condensed iOS header search presentation when available
+  - top-nav diary area switching for watching, watched, and a combined queue area for planned plus paused/dropped entries
   - Planned and On Hold/Dropped sections
-  - modal filter sheet for watched-only filtering
-  - route-based detail, add/edit, batch edit, watch-this, and display-preferences screens
+  - modal filter sheet with compact summaries and drill-in selection screens for watched filtering
+  - route-based detail, add/edit, batch edit, watch-this, and display-preferences screens, with the add/edit sheet now mounting optional metadata/progress/detail sections lazily
   - direct poster upload to Supabase storage from native
 - The legacy web `/media` diary route has been reduced to a native migration notice, and unused web-only diary hooks/components were removed.
 
@@ -200,8 +202,8 @@ Full migration from Next.js to Expo SDK 54, with Expo Router for native screens 
 | Diary sections: Watched | `/media`, `useMediaEntries` | Native screen | 4 | In progress | Native cards now open detail and support selection mode |
 | Diary sections: Planned / Plan to Watch | `/media`, `useMediaEntries` | Native screen | 4 | In progress | Native planned section now includes watch-this handoff |
 | Diary sections: On Hold and Dropped | `/media`, `useMediaEntries` | Native screen | 4 | In progress | Native grouped section remains live with detail access |
-| Full-text diary search | `/media`, filters | Native screen + inline search | 4 | In progress | Native inline watched search is live; header search remains optional follow-up |
-| Multi-filter bar | `GlobalFilterBar`, filter hooks | Shared filter state + native filter UI | 4 | In progress | Expo modal filter sheet now covers watched-only filtering |
+| Full-text diary search | `/media`, filters | Native screen + shared search state | 4 | In progress | Native search now lives in a dedicated bottom-tab screen and always searches across loaded diary entries |
+| Multi-filter bar | `GlobalFilterBar`, filter hooks | Shared filter state + native filter UI | 4 | In progress | Expo modal filter sheet now uses compact grouped rows with drill-in selectors and still scopes filtered search |
 | URL-backed filter persistence | `useMediaFilters` | Native persisted view state / deep link params | 4 | Planned | Functionally preserved, not URL-literal |
 | Sortable diary table | `MediaTable` | Native list sorting controls | 4 | Planned | Table itself will not port directly |
 | Mobile card layout | web mobile UI | Native card/list UI | 4 | In progress | Native cards are now the shipped primary workspace layout |

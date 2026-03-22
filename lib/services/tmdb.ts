@@ -1,5 +1,7 @@
 // TMDB API service module for movie and TV show metadata
 
+import { fetchProviderJson } from "./provider-fetch";
+
 export interface TMDBMovieResponse {
     id: number;
     title: string;
@@ -62,27 +64,19 @@ interface TMDBFindResponse {
 }
 
 export async function fetchTMDBMovie(tmdbId: number, apiKey: string): Promise<TMDBMovieResponse | null> {
-    try {
-        const url = `https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${apiKey}&append_to_response=external_ids`;
-        const response = await fetch(url);
-        if (!response.ok) return null;
-        return await response.json();
-    } catch (error) {
-        console.error("TMDB movie fetch error:", error);
-        return null;
-    }
+    const url = `https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${apiKey}&append_to_response=external_ids`;
+    return await fetchProviderJson<TMDBMovieResponse>(url, {
+        operation: `fetching movie ${tmdbId}`,
+        provider: "tmdb",
+    });
 }
 
 export async function fetchTMDBTV(tmdbId: number, apiKey: string): Promise<TMDBTVResponse | null> {
-    try {
-        const url = `https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${apiKey}&append_to_response=external_ids`;
-        const response = await fetch(url);
-        if (!response.ok) return null;
-        return await response.json();
-    } catch (error) {
-        console.error("TMDB TV fetch error:", error);
-        return null;
-    }
+    const url = `https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${apiKey}&append_to_response=external_ids`;
+    return await fetchProviderJson<TMDBTVResponse>(url, {
+        operation: `fetching TV show ${tmdbId}`,
+        provider: "tmdb",
+    });
 }
 
 export async function searchTMDB(
@@ -91,61 +85,54 @@ export async function searchTMDB(
     type?: string,
     year?: string
 ): Promise<{ movieId?: number; tvId?: number } | null> {
-    try {
-        const isTV = type === "series" || type === "tv";
+    const isTV = type === "series" || type === "tv";
 
-        if (isTV) {
-            const params = new URLSearchParams({ api_key: apiKey, query: title });
-            if (year) params.append("first_air_date_year", year);
+    if (isTV) {
+        const params = new URLSearchParams({ api_key: apiKey, query: title });
+        if (year) params.append("first_air_date_year", year);
 
-            const url = `https://api.themoviedb.org/3/search/tv?${params.toString()}`;
-            const response = await fetch(url);
-            if (!response.ok) return null;
-            const data: TMDBSearchResponse = await response.json();
+        const url = `https://api.themoviedb.org/3/search/tv?${params.toString()}`;
+        const data = await fetchProviderJson<TMDBSearchResponse>(url, {
+            operation: `searching TV metadata for "${title}"`,
+            provider: "tmdb",
+        });
 
-            if (data.results && data.results.length > 0) {
-                return { tvId: data.results[0].id };
-            }
-        } else {
-            const params = new URLSearchParams({ api_key: apiKey, query: title });
-            if (year) params.append("year", year);
-
-            const url = `https://api.themoviedb.org/3/search/movie?${params.toString()}`;
-            const response = await fetch(url);
-            if (!response.ok) return null;
-            const data: TMDBSearchResponse = await response.json();
-
-            if (data.results && data.results.length > 0) {
-                return { movieId: data.results[0].id };
-            }
+        if (data.results && data.results.length > 0) {
+            return { tvId: data.results[0].id };
         }
+    } else {
+        const params = new URLSearchParams({ api_key: apiKey, query: title });
+        if (year) params.append("year", year);
 
-        return null;
-    } catch (error) {
-        console.error("TMDB search error:", error);
-        return null;
+        const url = `https://api.themoviedb.org/3/search/movie?${params.toString()}`;
+        const data = await fetchProviderJson<TMDBSearchResponse>(url, {
+            operation: `searching movie metadata for "${title}"`,
+            provider: "tmdb",
+        });
+
+        if (data.results && data.results.length > 0) {
+            return { movieId: data.results[0].id };
+        }
     }
+
+    return null;
 }
 
 export async function findTMDBByIMDb(imdbId: string, apiKey: string): Promise<{ movieId?: number; tvId?: number } | null> {
-    try {
-        const url = `https://api.themoviedb.org/3/find/${imdbId}?api_key=${apiKey}&external_source=imdb_id`;
-        const response = await fetch(url);
-        if (!response.ok) return null;
-        const data: TMDBFindResponse = await response.json();
+    const url = `https://api.themoviedb.org/3/find/${imdbId}?api_key=${apiKey}&external_source=imdb_id`;
+    const data = await fetchProviderJson<TMDBFindResponse>(url, {
+        operation: `looking up IMDb ID ${imdbId}`,
+        provider: "tmdb",
+    });
 
-        if (data.movie_results && data.movie_results.length > 0) {
-            return { movieId: data.movie_results[0].id };
-        }
-        if (data.tv_results && data.tv_results.length > 0) {
-            return { tvId: data.tv_results[0].id };
-        }
-
-        return null;
-    } catch (error) {
-        console.error("TMDB find by IMDb error:", error);
-        return null;
+    if (data.movie_results && data.movie_results.length > 0) {
+        return { movieId: data.movie_results[0].id };
     }
+    if (data.tv_results && data.tv_results.length > 0) {
+        return { tvId: data.tv_results[0].id };
+    }
+
+    return null;
 }
 
 export function formatRuntime(minutes: number): string {

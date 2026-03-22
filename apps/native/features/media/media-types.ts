@@ -1,6 +1,10 @@
 import type { MediaEntryUpdate } from "@analytics/domain"
 
-export interface MediaSearchResult {
+export type MediaDiaryArea = "watching" | "watched" | "planned" | "paused" | "dropped"
+
+export const MEDIA_DIARY_AREAS: MediaDiaryArea[] = ["watching", "watched", "planned", "paused", "dropped"]
+
+export interface MetadataSearchResult {
   id: string
   imdb_id?: string
   media_type: "movie" | "tv"

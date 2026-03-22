@@ -23,7 +23,7 @@ function createMediaEntry(
 }
 
 describe("deriveMediaDiaryState", () => {
-  it("uses all entries for filter options while filtering and searching watched entries only", () => {
+  it("uses all entries for filter options while filtering watched entries", () => {
     const entries = [
       createMediaEntry("watching-1", {
         status: "Watching",
@@ -63,21 +63,17 @@ describe("deriveMediaDiaryState", () => {
       languages: ["English"],
     }
 
-    const result = deriveMediaDiaryState(entries, filters, "queued")
+    const result = deriveMediaDiaryState(entries, filters)
 
-    assert.equal(result.filteredWatched.length, 0)
-    assert.equal(result.isSearchActive, true)
-    assert.equal(result.normalizedSearchQuery, "queued")
-    assert.equal(result.watchedResultCount, 0)
-    assert.equal(result.watchedTotalBeforeSearch, 1)
-    assert.equal(result.hiddenWatchedCount, 1)
+    assert.equal(result.watchedEntries.length, 1)
+    assert.deepEqual(result.watchedEntries.map((entry) => entry.id), ["finished-1"])
     assert.deepEqual(result.diaryEntries.planned.map((entry) => entry.id), ["planned-1"])
     assert.deepEqual(result.filterOptions.platforms, ["Disney+", "Hulu", "Max", "Netflix"])
     assert.deepEqual(result.filterOptions.genres, ["Comedy", "Drama", "Horror", "Sci-Fi"])
     assert.deepEqual(result.filterOptions.languages, ["English", "French", "Japanese"])
   })
 
-  it("applies filters before search to watched entries", () => {
+  it("applies filters only to watched entries and leaves planned entries in diary sections", () => {
     const entries = [
       createMediaEntry("finished-drama", {
         status: "Finished",
@@ -109,17 +105,13 @@ describe("deriveMediaDiaryState", () => {
       genres: ["Drama"],
     }
 
-    const result = deriveMediaDiaryState(entries, filters, "moon")
+    const result = deriveMediaDiaryState(entries, filters)
 
-    assert.deepEqual(result.filteredWatched.map((entry) => entry.id), ["finished-drama"])
-    assert.equal(result.isSearchActive, true)
-    assert.equal(result.normalizedSearchQuery, "moon")
-    assert.equal(result.watchedResultCount, 1)
-    assert.equal(result.watchedTotalBeforeSearch, 1)
-    assert.equal(result.hiddenWatchedCount, 0)
+    assert.deepEqual(result.watchedEntries.map((entry) => entry.id), ["finished-drama"])
+    assert.deepEqual(result.diaryEntries.planned.map((entry) => entry.id), ["planned-match"])
   })
 
-  it("reports inactive search state when the query is blank", () => {
+  it("returns all watched entries when filters are blank", () => {
     const entries = [
       createMediaEntry("finished-1", {
         status: "Finished",
@@ -133,41 +125,8 @@ describe("deriveMediaDiaryState", () => {
       }),
     ]
 
-    const result = deriveMediaDiaryState(entries, defaultFilterState, "   ")
+    const result = deriveMediaDiaryState(entries, defaultFilterState)
 
-    assert.equal(result.isSearchActive, false)
-    assert.equal(result.normalizedSearchQuery, "")
-    assert.equal(result.watchedResultCount, 2)
-    assert.equal(result.watchedTotalBeforeSearch, 2)
-    assert.equal(result.hiddenWatchedCount, 0)
-  })
-
-  it("reports hidden watched entries when search finds no watched matches", () => {
-    const entries = [
-      createMediaEntry("finished-1", {
-        status: "Finished",
-        title: "Moonrise",
-        genre: ["Drama"],
-        finish_date: "2026-01-10",
-      }),
-      createMediaEntry("finished-2", {
-        status: "Finished",
-        title: "Sunset Laughs",
-        genre: ["Drama"],
-        finish_date: "2026-01-11",
-      }),
-    ]
-
-    const filters: FilterState = {
-      ...defaultFilterState,
-      genres: ["Drama"],
-    }
-
-    const result = deriveMediaDiaryState(entries, filters, "queued")
-
-    assert.equal(result.isSearchActive, true)
-    assert.equal(result.watchedResultCount, 0)
-    assert.equal(result.watchedTotalBeforeSearch, 2)
-    assert.equal(result.hiddenWatchedCount, 2)
+    assert.deepEqual(result.watchedEntries.map((entry) => entry.id), ["finished-2", "finished-1"])
   })
 })

@@ -1,13 +1,11 @@
 import Constants from "expo-constants"
 import * as Linking from "expo-linking"
 
+import { normalizeBaseUrl, resolveApiBaseUrl } from "./api-base-url"
+
 function getExtraString(key: "expoPublicSupabaseUrl" | "expoPublicSupabaseAnonKey" | "expoPublicApiUrl") {
   const value = Constants.expoConfig?.extra?.[key]
   return typeof value === "string" && value.length > 0 ? value : null
-}
-
-function normalizeBaseUrl(rawBaseUrl: string) {
-  return rawBaseUrl.endsWith("/") ? rawBaseUrl.slice(0, -1) : rawBaseUrl
 }
 
 function getBrowserBaseUrl() {
@@ -108,35 +106,12 @@ export function getPublicSupabaseConfigError() {
 }
 
 export function getApiBaseUrl() {
-  const configuredApiBaseUrl = getConfiguredApiBaseUrl()
-  const browserBaseUrl = getBrowserBaseUrl()
-  const expoDevServerBaseUrl = getExpoDevServerBaseUrl()
-
-  if (browserBaseUrl && configuredApiBaseUrl?.includes("supabase.co")) {
-    return browserBaseUrl
-  }
-
-  if (isExpoDevEnvironment() && configuredApiBaseUrl?.includes("supabase.co")) {
-    if (expoDevServerBaseUrl) {
-      return normalizeBaseUrl(expoDevServerBaseUrl)
-    }
-  }
-
-  if (!configuredApiBaseUrl) {
-    if (browserBaseUrl) {
-      return browserBaseUrl
-    }
-
-    if (expoDevServerBaseUrl) {
-      return normalizeBaseUrl(expoDevServerBaseUrl)
-    }
-  }
-
-  if (!configuredApiBaseUrl) {
-    return null
-  }
-
-  return normalizeBaseUrl(configuredApiBaseUrl)
+  return resolveApiBaseUrl({
+    browserBaseUrl: getBrowserBaseUrl(),
+    configuredApiBaseUrl: getConfiguredApiBaseUrl(),
+    expoDevServerBaseUrl: getExpoDevServerBaseUrl(),
+    isDev: isExpoDevEnvironment(),
+  })
 }
 
 export function hasApiBaseUrl() {

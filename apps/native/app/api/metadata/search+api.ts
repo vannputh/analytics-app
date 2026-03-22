@@ -1,4 +1,9 @@
 import { searchOMDB } from "../../../../../lib/services/omdb"
+import {
+  fetchProviderJson,
+  getProviderErrorPayload,
+  isProviderFetchError,
+} from "../../../../../lib/services/provider-fetch"
 
 interface TMDBSearchResult {
   id: number
@@ -25,13 +30,10 @@ interface SearchResult {
 
 async function searchTMDBMulti(query: string, apiKey: string): Promise<SearchResult[]> {
   const url = `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&query=${encodeURIComponent(query)}&page=1`
-  const response = await fetch(url)
-
-  if (!response.ok) {
-    return []
-  }
-
-  const data = (await response.json()) as TMDBSearchResponse
+  const data = await fetchProviderJson<TMDBSearchResponse>(url, {
+    operation: `searching metadata for "${query}"`,
+    provider: "tmdb",
+  })
 
   return (data.results ?? [])
     .filter((item) => item.media_type === "movie" || item.media_type === "tv")
@@ -43,6 +45,14 @@ async function searchTMDBMulti(query: string, apiKey: string): Promise<SearchRes
       poster_url: item.poster_path ? `https://image.tmdb.org/t/p/w200${item.poster_path}` : null,
       media_type: item.media_type === "movie" ? "movie" : "tv",
     }))
+}
+
+function getErrorStatus(error: unknown) {
+  if (isProviderFetchError(error)) {
+    return error.status ?? 502
+  }
+
+  return 500
 }
 
 async function searchOMDBFallback(query: string, apiKey: string): Promise<SearchResult[]> {
@@ -77,13 +87,33 @@ export async function GET(request: Request) {
     }
 
     let results: SearchResult[] = []
+    const providerErrors: unknown[] = []
 
     if (tmdbApiKey) {
-      results = await searchTMDBMulti(query.trim(), tmdbApiKey)
+      try {
+        results = await searchTMDBMulti(query.trim(), tmdbApiKey)
+      } catch (error) {
+        providerErrors.push(error)
+      }
     }
 
     if (!results.length && omdbApiKey) {
-      results = await searchOMDBFallback(query.trim(), omdbApiKey)
+      try {
+        results = await searchOMDBFallback(query.trim(), omdbApiKey)
+      } catch (error) {
+        providerErrors.push(error)
+      }
+    }
+
+    if (!results.length && providerErrors.length > 0) {
+      const error = providerErrors[0]
+      return Response.json(
+        {
+          ...getProviderErrorPayload(error, "Failed to search metadata"),
+          results: [],
+        },
+        { status: getErrorStatus(error) },
+      )
     }
 
     return Response.json({ results })

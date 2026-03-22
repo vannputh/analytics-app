@@ -16,13 +16,26 @@ import {
   searchOMDB,
   type OMDBResponse,
 } from "../../../../lib/services/omdb"
+import {
+  getProviderErrorPayload,
+  isProviderFetchError,
+} from "../../../../lib/services/provider-fetch"
 import { normalizeLanguage } from "@analytics/domain"
+
+function getErrorStatus(error: unknown) {
+  if (isProviderFetchError(error)) {
+    return error.status ?? 502
+  }
+
+  return 500
+}
 
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url)
     const title = url.searchParams.get("title")
     const imdbIdParam = url.searchParams.get("imdb_id")
+    const tmdbIdParam = url.searchParams.get("tmdb_id")
     const type = url.searchParams.get("type")
     const year = url.searchParams.get("year")
     const season = url.searchParams.get("season")
@@ -30,8 +43,8 @@ export async function GET(request: Request) {
 
     const isImdbId = imdbIdParam && imdbIdParam.trim().startsWith("tt")
 
-    if (!title && !imdbIdParam) {
-      return Response.json({ error: "Title or IMDb ID is required" }, { status: 400 })
+    if (!title && !imdbIdParam && !tmdbIdParam) {
+      return Response.json({ error: "Title, IMDb ID, or TMDB ID is required" }, { status: 400 })
     }
 
     const omdbApiKey = process.env.OMDB_API_KEY
@@ -51,43 +64,62 @@ export async function GET(request: Request) {
     let tmdbMovieData: TMDBMovieResponse | null = null
     let tmdbTVData: TMDBTVResponse | null = null
     let tmdbId: { movieId?: number; tvId?: number } | null = null
+    const providerErrors: unknown[] = []
 
     if (useTMDB && tmdbApiKey) {
-      if (isImdbId && imdbIdParam) {
-        tmdbId = await findTMDBByIMDb(imdbIdParam.trim(), tmdbApiKey)
-      } else if (title) {
-        tmdbId = await searchTMDB(title, tmdbApiKey, type || undefined, year || undefined)
+      try {
+        if (tmdbIdParam) {
+          const parsedId = parseInt(tmdbIdParam, 10)
+          tmdbId = {
+            movieId: type === "movie" ? parsedId : undefined,
+            tvId: type === "series" ? parsedId : undefined,
+          }
+        } else if (isImdbId && imdbIdParam) {
+          tmdbId = await findTMDBByIMDb(imdbIdParam.trim(), tmdbApiKey)
+        } else if (title) {
+          tmdbId = await searchTMDB(title, tmdbApiKey, type || undefined, year || undefined)
+        }
+      } catch (error) {
+        providerErrors.push(error)
       }
     }
 
     if (useTMDB && tmdbApiKey && tmdbId) {
-      if (tmdbId.movieId) {
-        tmdbMovieData = await fetchTMDBMovie(tmdbId.movieId, tmdbApiKey)
-      } else if (tmdbId.tvId) {
-        tmdbTVData = await fetchTMDBTV(tmdbId.tvId, tmdbApiKey)
+      try {
+        if (tmdbId.movieId) {
+          tmdbMovieData = await fetchTMDBMovie(tmdbId.movieId, tmdbApiKey)
+        } else if (tmdbId.tvId) {
+          tmdbTVData = await fetchTMDBTV(tmdbId.tvId, tmdbApiKey)
+        }
+      } catch (error) {
+        providerErrors.push(error)
       }
     }
 
     if (useOMDB && omdbApiKey) {
-      if (isImdbId && imdbIdParam) {
-        omdbData = await fetchOMDBByIMDbId(imdbIdParam.trim(), omdbApiKey)
-      } else if (title) {
-        const options = {
-          type: type === "movie" || type === "series" ? type : undefined,
-          year: year || undefined,
-        }
+      try {
+        if (isImdbId && imdbIdParam) {
+          omdbData = await fetchOMDBByIMDbId(imdbIdParam.trim(), omdbApiKey)
+        } else if (title) {
+          const options = {
+            type: type === "movie" || type === "series" ? type : undefined,
+            year: year || undefined,
+          }
 
-        omdbData = await fetchOMDBByTitle(title, omdbApiKey, options)
+          omdbData = await fetchOMDBByTitle(title, omdbApiKey, options)
 
-        if ((!omdbData || omdbData.Response === "False") && !isImdbId) {
-          const searchResults = await searchOMDB(title, omdbApiKey, options.type)
-          if (searchResults.length > 0) {
-            const bestMatch = findBestOMDBMatch(title, searchResults, options.type)
-            if (bestMatch) {
-              omdbData = await fetchOMDBByTitle(bestMatch.Title, omdbApiKey, options)
+          if ((!omdbData || omdbData.Response === "False") && !isImdbId) {
+            const searchResults = await searchOMDB(title, omdbApiKey, options.type)
+            if (searchResults.length > 0) {
+              const bestMatch = findBestOMDBMatch(title, searchResults, options.type)
+              if (bestMatch) {
+                omdbData = await fetchOMDBByTitle(bestMatch.Title, omdbApiKey, options)
+              }
             }
           }
         }
+      } catch (error) {
+        providerErrors.push(error)
       }
     }
 
@@ -95,6 +127,14 @@ export async function GET(request: Request) {
     const hasTMDBData = tmdbMovieData !== null || tmdbTVData !== null
 
     if (!hasOMDBData && !hasTMDBData) {
+      if (providerErrors.length > 0) {
+        const error = providerErrors[0]
+        return Response.json(
+          getProviderErrorPayload(error, "Failed to fetch metadata"),
+          { status: getErrorStatus(error) },
+        )
+      }
+
       return Response.json({ error: "Media not found" }, { status: 404 })
     }
 

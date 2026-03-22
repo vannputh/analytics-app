@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Build OMDB API URL
-    const omdbUrl = new URL('http://www.omdbapi.com/')
+    const omdbUrl = new URL('https://www.omdbapi.com/')
     omdbUrl.searchParams.set('apikey', OMDB_API_KEY)
     omdbUrl.searchParams.set('t', title)
     
@@ -108,7 +108,6 @@ function mapOMDBTypeToMedium(omdbType: string): string {
   }
   return typeMap[omdbType.toLowerCase()] || 'Movie'
 }
-
 
 
 

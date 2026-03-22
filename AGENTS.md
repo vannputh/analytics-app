@@ -2,7 +2,7 @@
 
 ## Mission
 
-- This repo is migrating to an **Expo SDK 54, Expo Router, native-first application**.
+- This repo is migrating to an **Expo SDK 55, Expo Router, native-first application**.
 - The target end state is **Expo-only**: native screens, Expo API routes for secret-bearing server logic, and no remaining Next.js runtime dependency.
 - **Apple Human Interface Guidelines** are the top product constraint. When tradeoffs appear, prefer the option that produces a more native iOS experience.
 
@@ -22,6 +22,10 @@
   - Keep files focused on one responsibility.
   - Export small, stable public APIs.
   - Separate UI, application/data access, and pure domain logic.
+  - Treat route files and screen files as orchestration shells first. They should primarily wire state, navigation, and callbacks rather than own every visual region inline.
+  - When a screen has multiple visual regions, extract feature-local section components instead of growing one catch-all file.
+  - Prefer small domain-specific components over generic mega-components that try to own an entire feature.
+  - Avoid adding new single-file screens that mix layout, view logic, and multiple editing surfaces in one place.
 
 - **Organize by domain**
   - Group code by feature such as `media`, `food`, `auth`, `analytics`, `admin`.

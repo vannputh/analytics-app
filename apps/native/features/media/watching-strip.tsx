@@ -1,3 +1,4 @@
+import { memo } from "react"
 import { Platform, PlatformColor, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native"
 
 import * as Haptics from "expo-haptics"
@@ -14,6 +15,8 @@ import {
   MEDIA_SOFT_TINT,
 } from "@/features/media/media-ui"
 
+const WATCHING_STRIP_CARD_BORDER = "rgba(255, 255, 255, 0.14)"
+const WATCHING_STRIP_CARD_SHADOW = "0 12px 28px rgba(15, 23, 42, 0.08)"
 
 function GlassChip({ label }: { label: string }) {
   return (
@@ -32,7 +35,7 @@ function GlassChip({ label }: { label: string }) {
   )
 }
 
-function WatchingStripCard({
+const WatchingStripCard = memo(function WatchingStripCard({
   artworkHeight,
   cardWidth,
   entry,
@@ -62,9 +65,9 @@ function WatchingStripCard({
         borderRadius: MEDIA_CARD_RADIUS,
         borderCurve: "continuous",
         overflow: "hidden",
-        borderWidth: 1,
-        borderColor: MEDIA_CARD_BORDER,
-        boxShadow: MEDIA_CARD_SHADOW,
+        borderWidth: 0.5,
+        borderColor: WATCHING_STRIP_CARD_BORDER,
+        boxShadow: WATCHING_STRIP_CARD_SHADOW,
         backgroundColor: "transparent",
       }}
     >
@@ -189,9 +192,9 @@ function WatchingStripCard({
       </AdaptiveGlass>
     </View>
   )
-}
+})
 
-function WatchingStripSkeleton({
+const WatchingStripSkeleton = memo(function WatchingStripSkeleton({
   artworkHeight,
   cardWidth,
 }: {
@@ -207,8 +210,9 @@ function WatchingStripSkeleton({
         borderCurve: "continuous",
         overflow: "hidden",
         backgroundColor: MEDIA_SOFT_TINT,
-        borderWidth: 1,
-        borderColor: MEDIA_CARD_BORDER,
+        borderWidth: 0.5,
+        borderColor: WATCHING_STRIP_CARD_BORDER,
+        boxShadow: WATCHING_STRIP_CARD_SHADOW,
       }}
     >
       {/* Skeleton shimmer at bottom */}
@@ -239,7 +243,7 @@ function WatchingStripSkeleton({
       </AdaptiveGlass>
     </AdaptiveGlass>
   )
-}
+})
 
 export function WatchingStrip({
   entries,
@@ -255,6 +259,7 @@ export function WatchingStrip({
   const { width } = useWindowDimensions()
   const edgeGap = 16
   const horizontalBleed = 18
+  const shadowBleed = 18
   const cardWidth = Math.max(304, Math.min(360, Math.round(width * 0.8)))
   const artworkHeight = Math.max(420, Math.round(cardWidth * 1.4))
 
@@ -266,13 +271,22 @@ export function WatchingStrip({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -horizontalBleed }}
+      decelerationRate="fast"
+      snapToInterval={cardWidth + edgeGap}
+      snapToAlignment="start"
+      disableIntervalMomentum
+      style={{
+        marginHorizontal: -horizontalBleed,
+        marginVertical: -shadowBleed,
+        backgroundColor: "transparent",
+        overflow: "visible",
+      }}
       contentInset={Platform.OS === "ios" ? { left: edgeGap, right: edgeGap } : undefined}
       contentOffset={Platform.OS === "ios" ? { x: -edgeGap, y: 0 } : undefined}
       contentContainerStyle={{
         gap: edgeGap,
         paddingHorizontal: Platform.OS === "ios" ? 0 : edgeGap,
-        paddingBottom: 2,
+        paddingVertical: shadowBleed,
       }}
     >
       {loading

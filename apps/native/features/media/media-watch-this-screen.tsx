@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react"
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native"
+import { ActivityIndicator, Text, View } from "react-native"
 
 import { router } from "expo-router"
 
 import { getPlaceholderPoster } from "@analytics/domain"
 
+import { MediaButton } from "@/features/media/media-button"
 import { useMediaDiary } from "@/features/media/media-diary-provider"
+import { MediaPill } from "@/features/media/primitives/media-pill"
+import { MediaScreenScrollView } from "@/features/media/primitives/media-screen-scroll-view"
+import { MediaSurface } from "@/features/media/media-surface"
+import {
+  MEDIA_PRIMARY_TINT,
+  MEDIA_PRIMARY_TINT_MUTED,
+  MEDIA_SHEET_BACKGROUND,
+} from "@/features/media/media-ui"
 
 export function MediaWatchThisScreen() {
   const { fetchMetadata, setActiveWatchThisEntryId, watchThisEntry } = useMediaDiary()
@@ -58,27 +67,14 @@ export function MediaWatchThisScreen() {
   }, [fetchMetadata, watchThisEntry])
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: "#F8FAFC" }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 40 }}
-    >
-      <View
-        style={{
-          gap: 14,
-          padding: 20,
-          borderRadius: 28,
-          borderCurve: "continuous",
-          backgroundColor: "#FFFFFF",
-          boxShadow: "0 12px 30px rgba(15, 23, 42, 0.08)",
-        }}
-      >
+    <MediaScreenScrollView style={{ backgroundColor: MEDIA_SHEET_BACKGROUND }} contentContainerStyle={{ paddingTop: 20 }}>
+      <MediaSurface style={{ padding: 20, borderRadius: 28 }}>
         {!watchThisEntry ? (
           <>
-            <Text selectable style={{ fontSize: 17, fontWeight: "700", color: "#0F172A" }}>
+            <Text selectable style={{ fontSize: 17, fontWeight: "700", color: MEDIA_PRIMARY_TINT }}>
               No planned item selected
             </Text>
-            <Text selectable style={{ fontSize: 14, lineHeight: 20, color: "#475569" }}>
+            <Text selectable style={{ fontSize: 14, lineHeight: 20, color: MEDIA_PRIMARY_TINT_MUTED }}>
               Return to the diary and pick a random planned entry first.
             </Text>
           </>
@@ -87,61 +83,42 @@ export function MediaWatchThisScreen() {
             <Text selectable style={{ fontSize: 34 }}>
               {getPlaceholderPoster(watchThisEntry.type)}
             </Text>
-            <Text selectable style={{ fontSize: 22, fontWeight: "700", color: "#0F172A" }}>
+            <Text selectable style={{ fontSize: 22, fontWeight: "700", color: MEDIA_PRIMARY_TINT }}>
               {watchThisEntry.title}
             </Text>
-            <Text selectable style={{ fontSize: 15, lineHeight: 22, color: "#475569" }}>
-              {[watchThisEntry.medium, watchThisEntry.type, watchThisEntry.platform].filter(Boolean).join(" • ")}
-            </Text>
-            {loading ? <ActivityIndicator color="#2563EB" /> : null}
-            <Text selectable style={{ fontSize: 15, lineHeight: 22, color: "#334155" }}>
+            <MediaPill
+              label={[watchThisEntry.medium, watchThisEntry.type, watchThisEntry.platform].filter(Boolean).join(" • ") || "Media"}
+              muted
+            />
+            {loading ? <ActivityIndicator color={MEDIA_PRIMARY_TINT} /> : null}
+            <Text selectable style={{ fontSize: 15, lineHeight: 22, color: MEDIA_PRIMARY_TINT_MUTED }}>
               {synopsis ?? "No synopsis available from TMDB for this item."}
             </Text>
           </>
         )}
-      </View>
+      </MediaSurface>
 
       {watchThisEntry ? (
         <View style={{ flexDirection: "row", gap: 12 }}>
-          <Pressable
+          <MediaButton
+            label="Open in diary"
             onPress={() => {
               router.replace(`/media/entry/${watchThisEntry.id}`)
             }}
-            style={{
-              flex: 1,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 18,
-              borderCurve: "continuous",
-              paddingVertical: 16,
-              backgroundColor: "#2563EB",
-            }}
-          >
-            <Text selectable style={{ fontSize: 16, fontWeight: "700", color: "#FFFFFF" }}>
-              Open in diary
-            </Text>
-          </Pressable>
-          <Pressable
+            style={{ flex: 1 }}
+            variant="primary"
+          />
+          <MediaButton
+            label="Close"
             onPress={() => {
               setActiveWatchThisEntryId(null)
               router.back()
             }}
-            style={{
-              flex: 1,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 18,
-              borderCurve: "continuous",
-              paddingVertical: 16,
-              backgroundColor: "#E2E8F0",
-            }}
-          >
-            <Text selectable style={{ fontSize: 16, fontWeight: "700", color: "#0F172A" }}>
-              Close
-            </Text>
-          </Pressable>
+            style={{ flex: 1 }}
+            variant="secondary"
+          />
         </View>
       ) : null}
-    </ScrollView>
+    </MediaScreenScrollView>
   )
 }

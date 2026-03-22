@@ -1,46 +1,73 @@
 import { ActivityIndicator, Text, View } from "react-native"
-
-import { AuthScreenShell } from "@/features/auth/auth-screen-shell"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 interface AuthStartupScreenProps {
+  brand?: string
   detail: string
   loading?: boolean
   title: string
 }
 
 export function AuthStartupScreen({
+  brand = "analytics",
   detail,
   loading = false,
   title,
 }: AuthStartupScreenProps) {
+  const insets = useSafeAreaInsets()
+
   return (
-    <AuthScreenShell title={title} detail={detail}>
-      {({ dense, inputPaddingVertical }) => (
-        <View>
-          <View
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: "#000000",
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+        paddingHorizontal: 24,
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
+      <Text
+        selectable
+        style={{
+          fontSize: 32,
+          fontWeight: "700",
+          letterSpacing: -0.9,
+          color: "#FFFFFF",
+          textTransform: "lowercase",
+        }}
+      >
+        {brand}
+      </Text>
+      {loading ? (
+        <ActivityIndicator color="#FFFFFF" style={{ marginTop: 14 }} />
+      ) : (
+        <View style={{ marginTop: 28, gap: 10, alignItems: "center", maxWidth: 320 }}>
+          <Text
+            selectable
             style={{
-              minHeight: dense ? 50 : 54,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-              borderRadius: 18,
-              borderCurve: "continuous",
-              borderWidth: 1,
-              borderColor: "#E4E4E7",
-              paddingHorizontal: 16,
-              paddingVertical: inputPaddingVertical,
-              backgroundColor: "#FAFAFA",
+              fontSize: 17,
+              fontWeight: "600",
+              color: "#FFFFFF",
+              textAlign: "center",
             }}
           >
-            {loading ? <ActivityIndicator color="#111111" /> : null}
-            <Text selectable style={{ flex: 1, fontSize: 14, lineHeight: 20, color: "#52525B" }}>
-              {loading
-                ? "Checking your saved session and approval status."
-                : "Set the Expo public Supabase and API variables, then restart the native app."}
-            </Text>
-          </View>
+            {title}
+          </Text>
+          <Text
+            selectable
+            style={{
+              fontSize: 15,
+              lineHeight: 22,
+              color: "#A1A1AA",
+              textAlign: "center",
+            }}
+          >
+            {detail}
+          </Text>
         </View>
       )}
-    </AuthScreenShell>
+    </View>
   )
 }
