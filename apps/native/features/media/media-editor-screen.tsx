@@ -11,6 +11,7 @@ import * as ImagePicker from "expo-image-picker"
 import { router } from "expo-router"
 
 import {
+  applyMediaDraftRules,
   createEmptyMediaDraft,
   createMediaDraftFromEntry,
   getMetadataOverrideFields,
@@ -23,13 +24,16 @@ import {
 
 import { MediaDisclosureCard } from "@/features/media/components/media-disclosure-card"
 import {
+  completeMediaEditorAutocompleteSelection,
   createInitialMediaEditorAutocompleteState,
   failMediaEditorAutocompleteSearch,
   resetMediaEditorAutocompleteState,
+  resolveMediaEditorAutocompleteSelection,
   shouldSearchMediaEditorAutocomplete,
   startMediaEditorAutocompleteSearch,
   succeedMediaEditorAutocompleteSearch,
 } from "@/features/media/media-editor-autocomplete"
+import { applySelectedMetadataToDraft } from "@/features/media/media-editor-metadata"
 import {
   createInitialMediaEditorSectionState,
   toggleMediaEditorSection,
@@ -55,9 +59,11 @@ function toNumberOrNull(value: string) {
 
 export function MediaEditorScreen({
   entry,
+  initialDraft,
   mode,
 }: {
   entry?: MediaEntry | null
+  initialDraft?: Partial<MediaDraft> | null
   mode: "create" | "edit"
 }) {
   const {
@@ -69,8 +75,8 @@ export function MediaEditorScreen({
     uploadPoster,
   } = useMediaDiary()
 
-  const [draft, setDraft] = useState<MediaDraft>(
-    entry ? createMediaDraftFromEntry(entry) : createEmptyMediaDraft(),
+  const [draft, setDraft] = useState<MediaDraft>(() =>
+    createInitialEditorDraft(entry, mode, initialDraft),
   )
   const [saving, setSaving] = useState(false)
   const [metadataLoading, setMetadataLoading] = useState(false)
@@ -81,10 +87,10 @@ export function MediaEditorScreen({
   const deferredTitle = useDeferredValue(draft.title)
 
   useEffect(() => {
-    setDraft(entry ? createMediaDraftFromEntry(entry) : createEmptyMediaDraft())
+    setDraft(createInitialEditorDraft(entry, mode, initialDraft))
     setExpandedSections(createInitialMediaEditorSectionState())
     setAutocompleteState(resetMediaEditorAutocompleteState())
-  }, [entry, mode])
+  }, [entry, initialDraft, mode])
 
   useEffect(() => {
     let active = true
@@ -143,7 +149,17 @@ export function MediaEditorScreen({
     setOverrideFields([])
   }
 
-  async function handleMetadataFetch(source: "tmdb" | "omdb", params?: Partial<Record<string, string>>) {
+  const applySelectedSearchMetadata = (metadata: MediaMetadata) => {
+    setDraft((current) => applySelectedMetadataToDraft(current, metadata))
+    setPendingMetadata(null)
+    setOverrideFields([])
+  }
+
+  async function handleMetadataFetch(
+    source: "tmdb" | "omdb",
+    params?: Partial<Record<string, string>>,
+    options?: { autoApplyConflicts?: boolean },
+  ) {
     setMetadataLoading(true)
 
     try {
@@ -160,6 +176,11 @@ export function MediaEditorScreen({
       const nextConflictFields = getMetadataOverrideFields(draft, metadata)
 
       if (nextConflictFields.length) {
+        if (options?.autoApplyConflicts) {
+          applySelectedSearchMetadata(metadata)
+          return true
+        }
+
         setPendingMetadata(metadata)
         setOverrideFields(nextConflictFields)
         return true
@@ -176,28 +197,13 @@ export function MediaEditorScreen({
   }
 
   async function handleSearchResultPress(result: MetadataSearchResult) {
-    const params: Partial<Record<string, string>> = {
-      title: result.title,
-      type: result.media_type === "tv" ? "series" : "movie",
-    }
-
-    if (result.imdb_id) {
-      params.imdb_id = result.imdb_id
-    }
-
-    if (result.id?.startsWith("tmdb_")) {
-      const parts = result.id.split("_")
-      if (parts.length >= 3) {
-        params.tmdb_id = parts[parts.length - 1]
-      }
-    } else if (result.id?.startsWith("omdb_") && !params.imdb_id) {
-      params.imdb_id = result.id.replace("omdb_", "")
-    }
-
-    const didApply = await handleMetadataFetch("tmdb", params)
+    const selection = resolveMediaEditorAutocompleteSelection(result)
+    const didApply = await handleMetadataFetch(selection.source, selection.params, {
+      autoApplyConflicts: mode === "create",
+    })
 
     if (didApply) {
-      setAutocompleteState(resetMediaEditorAutocompleteState())
+      setAutocompleteState(completeMediaEditorAutocompleteSelection())
     }
   }
 
@@ -259,7 +265,11 @@ export function MediaEditorScreen({
   }
 
   return (
-    <MediaScreenScrollView style={{ backgroundColor: "#F4F3EF" }} contentContainerStyle={{ paddingTop: 20 }}>
+    <MediaScreenScrollView
+      keyboardShouldPersistTaps="always"
+      style={{ backgroundColor: "#F4F3EF" }}
+      contentContainerStyle={{ paddingTop: 20 }}
+    >
       <MediaEditorCoreSection
         draft={draft}
         onChangeTitle={(value) => {
@@ -397,4 +407,23 @@ export function MediaEditorScreen({
       />
     </MediaScreenScrollView>
   )
+}
+
+function createInitialEditorDraft(
+  entry: MediaEntry | null | undefined,
+  mode: "create" | "edit",
+  initialDraft: Partial<MediaDraft> | null | undefined,
+) {
+  if (mode === "edit" && entry) {
+    return createMediaDraftFromEntry(entry)
+  }
+
+  if (initialDraft) {
+    return applyMediaDraftRules({
+      ...createEmptyMediaDraft(),
+      ...initialDraft,
+    })
+  }
+
+  return createEmptyMediaDraft()
 }

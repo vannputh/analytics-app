@@ -9,9 +9,11 @@ import {
 export function MediaPill({
   label,
   muted = false,
+  selectable = true,
 }: {
   label: string
   muted?: boolean
+  selectable?: boolean
 }) {
   return (
     <AdaptiveGlass
@@ -26,7 +28,7 @@ export function MediaPill({
       }}
     >
       <Text
-        selectable
+        selectable={selectable}
         numberOfLines={1}
         style={{
           fontSize: 11,

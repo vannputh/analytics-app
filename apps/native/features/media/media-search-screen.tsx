@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from "react"
+import { startTransition, useDeferredValue, useEffect, useMemo, useState } from "react"
 import { FlatList, Platform, PlatformColor, Text, View } from "react-native"
 
 import { router, Stack } from "expo-router"
@@ -7,14 +7,23 @@ import { AdaptiveGlass } from "@/components/adaptive-glass"
 import { Symbol } from "@/components/symbol"
 import { createMediaAppStoreHeaderOptions } from "@/features/media/media-app-store-header"
 import { useMediaDiary } from "@/features/media/media-diary-provider"
+import {
+  deriveMediaSearchPresentationState,
+  type MediaSearchFallbackState,
+} from "@/features/media/media-search-presentation"
 import { MediaTextField } from "@/features/media/primitives/media-text-field"
 import { MediaSearchResultRow } from "@/features/media/media-search-result-row"
 import { deriveMediaSearchState } from "@/features/media/media-search-state"
 import { MediaSurface } from "@/features/media/media-surface"
 
 export function MediaSearchScreen() {
-  const { allEntries, filters } = useMediaDiary()
+  const { allEntries, filters, searchMetadata } = useMediaDiary()
   const [query, setQuery] = useState("")
+  const [fallbackState, setFallbackState] = useState<MediaSearchFallbackState>({
+    error: null,
+    loading: false,
+    results: [],
+  })
   const deferredQuery = useDeferredValue(query)
   const usesHeaderSearch = Platform.OS === "ios"
 
@@ -22,9 +31,80 @@ export function MediaSearchScreen() {
     () => deriveMediaSearchState(allEntries, filters, deferredQuery, "all"),
     [allEntries, deferredQuery, filters],
   )
+  const presentation = useMemo(
+    () =>
+      deriveMediaSearchPresentationState({
+        fallback: fallbackState,
+        localResults: searchState.results,
+        normalizedQuery: searchState.normalizedQuery,
+      }),
+    [fallbackState, searchState.normalizedQuery, searchState.results],
+  )
+
+  useEffect(() => {
+    let active = true
+
+    if (!presentation.shouldFetchFallback) {
+      setFallbackState((current) =>
+        current.error || current.loading || current.results.length > 0
+          ? { error: null, loading: false, results: [] }
+          : current,
+      )
+      return () => {
+        active = false
+      }
+    }
+
+    setFallbackState((current) => ({ ...current, error: null, loading: true, results: [] }))
+
+    async function loadFallbackResults() {
+      try {
+        const results = await searchMetadata(searchState.normalizedQuery)
+
+        if (!active) {
+          return
+        }
+
+        startTransition(() => {
+          setFallbackState({
+            error: null,
+            loading: false,
+            results,
+          })
+        })
+      } catch (error) {
+        if (!active) {
+          return
+        }
+
+        setFallbackState({
+          error: error instanceof Error ? error.message : "Unable to load API matches.",
+          loading: false,
+          results: [],
+        })
+      }
+    }
+
+    void loadFallbackResults()
+
+    return () => {
+      active = false
+    }
+  }, [presentation.shouldFetchFallback, searchMetadata, searchState.normalizedQuery])
 
   function openEntry(entryId: string) {
     router.push(`/media/entry/${entryId}`)
+  }
+
+  function openExternalResult(item: (typeof presentation.items)[number]) {
+    router.push({
+      params: {
+        imdbId: item.prefillImdbId,
+        mediaType: item.prefillMediaType,
+        title: item.title,
+      },
+      pathname: "/media/add",
+    })
   }
 
   const listHeader = (
@@ -66,7 +146,7 @@ export function MediaSearchScreen() {
 
           {searchState.isActive ? (
             <Text selectable style={{ fontSize: 13, color: PlatformColor("secondaryLabel") }}>
-              {searchState.results.length === 1 ? "1 result" : `${searchState.results.length} results`}
+              {presentation.summary}
             </Text>
           ) : (
             <Text selectable style={{ fontSize: 13, color: PlatformColor("secondaryLabel") }}>
@@ -80,9 +160,16 @@ export function MediaSearchScreen() {
 
   const listEmpty = searchState.normalizedQuery ? (
     <MediaSurface glass>
-      <Text selectable style={{ fontSize: 15, fontWeight: "700", color: PlatformColor("label") }}>
-        No results for "{searchState.normalizedQuery}"
-      </Text>
+      <View style={{ gap: 4 }}>
+        <Text selectable style={{ fontSize: 15, fontWeight: "700", color: PlatformColor("label") }}>
+          {presentation.emptyTitle}
+        </Text>
+        {presentation.emptyDetail ? (
+          <Text selectable style={{ fontSize: 14, color: PlatformColor("secondaryLabel") }}>
+            {presentation.emptyDetail}
+          </Text>
+        ) : null}
+      </View>
     </MediaSurface>
   ) : (
     <MediaSurface glass>
@@ -133,9 +220,22 @@ export function MediaSearchScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: 18, paddingTop: usesHeaderSearch ? 24 : 18, gap: 12, paddingBottom: 40 }}
         keyboardDismissMode="on-drag"
-        data={searchState.results}
-        keyExtractor={(item) => item.entry.id}
-        renderItem={({ item }) => <MediaSearchResultRow result={item} onPress={() => openEntry(item.entry.id)} />}
+        keyboardShouldPersistTaps="always"
+        data={presentation.items}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <MediaSearchResultRow
+            item={item}
+            onPress={() => {
+              if (item.kind === "local" && item.localEntryId) {
+                openEntry(item.localEntryId)
+                return
+              }
+
+              openExternalResult(item)
+            }}
+          />
+        )}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}

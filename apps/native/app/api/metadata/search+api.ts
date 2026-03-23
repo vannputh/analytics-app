@@ -4,6 +4,7 @@ import {
   getProviderErrorPayload,
   isProviderFetchError,
 } from "../../../../../lib/services/provider-fetch"
+import type { MetadataSearchSource } from "../../../features/media/media-types"
 
 interface TMDBSearchResult {
   id: number
@@ -25,6 +26,7 @@ interface SearchResult {
   year: string | null
   poster_url: string | null
   media_type: "movie" | "tv"
+  source: MetadataSearchSource
   imdb_id?: string
 }
 
@@ -44,6 +46,7 @@ async function searchTMDBMulti(query: string, apiKey: string): Promise<SearchRes
       year: item.release_date?.substring(0, 4) || item.first_air_date?.substring(0, 4) || null,
       poster_url: item.poster_path ? `https://image.tmdb.org/t/p/w200${item.poster_path}` : null,
       media_type: item.media_type === "movie" ? "movie" : "tv",
+      source: "tmdb",
     }))
 }
 
@@ -63,6 +66,7 @@ async function searchOMDBFallback(query: string, apiKey: string): Promise<Search
     year: item.Year || null,
     poster_url: item.Poster && item.Poster !== "N/A" ? item.Poster : null,
     media_type: item.Type === "series" ? "tv" : "movie",
+    source: "omdb",
     imdb_id: item.imdbID,
   }))
 }

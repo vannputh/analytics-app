@@ -1,6 +1,8 @@
 import type { MediaEntryUpdate } from "@analytics/domain"
 
 export type MediaDiaryArea = "watching" | "watched" | "planned" | "paused" | "dropped"
+export type MetadataSearchSource = "tmdb" | "omdb"
+export type MediaSearchListItemKind = "local" | "external"
 
 export const MEDIA_DIARY_AREAS: MediaDiaryArea[] = ["watching", "watched", "planned", "paused", "dropped"]
 
@@ -9,8 +11,23 @@ export interface MetadataSearchResult {
   imdb_id?: string
   media_type: "movie" | "tv"
   poster_url: string | null
+  source: MetadataSearchSource
   title: string
   year: string | null
+}
+
+export interface MediaSearchListItem {
+  detailLabel: string
+  id: string
+  kind: MediaSearchListItemKind
+  localEntryId?: string
+  posterUrl: string | null
+  posterType: string | null
+  primaryLabel: string
+  prefillImdbId?: string
+  prefillMediaType?: "movie" | "tv"
+  subtitle: string | null
+  title: string
 }
 
 export interface MediaDisplayPreferences {

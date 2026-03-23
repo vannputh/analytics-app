@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, Text, View } from "react-native"
+import { ActivityIndicator, Text, View } from "react-native"
 
 import {
   MEDIUM_OPTIONS,
@@ -8,16 +8,13 @@ import {
 } from "@analytics/domain"
 
 import { MediaChoiceRow } from "@/features/media/components/media-choice-row"
+import { MediaEditorSearchResultRow } from "@/features/media/media-editor-search-result-row"
 import { MediaFormField } from "@/features/media/primitives/media-form-field"
+import { createMediaSearchListItemFromMetadataResult } from "@/features/media/media-search-list-item"
 import { MediaTextField } from "@/features/media/primitives/media-text-field"
 import { MediaSurface } from "@/features/media/media-surface"
 import type { MetadataSearchResult } from "@/features/media/media-types"
-import {
-  MEDIA_FORM_FILL,
-  MEDIA_HAIRLINE,
-  MEDIA_PRIMARY_TINT,
-  MEDIA_PRIMARY_TINT_MUTED,
-} from "@/features/media/media-ui"
+import { MEDIA_PRIMARY_TINT } from "@/features/media/media-ui"
 
 export function MediaEditorCoreSection({
   draft,
@@ -66,41 +63,13 @@ export function MediaEditorCoreSection({
           </View>
         ) : null}
         {searchResults.length > 0 ? (
-          <View
-            style={{
-              overflow: "hidden",
-              borderRadius: 18,
-              borderCurve: "continuous",
-              backgroundColor: MEDIA_FORM_FILL,
-              borderWidth: 1,
-              borderColor: MEDIA_HAIRLINE,
-            }}
-          >
-            {searchResults.map((result, index) => (
-              <Pressable
+          <View style={{ gap: 10 }}>
+            {searchResults.map((result) => (
+              <MediaEditorSearchResultRow
                 key={result.id}
-                accessibilityRole="button"
+                item={createMediaSearchListItemFromMetadataResult(result)}
                 onPress={() => onSearchResultPress(result)}
-                style={{
-                  gap: 3,
-                  paddingHorizontal: 16,
-                  paddingVertical: 13,
-                  borderBottomWidth: index === searchResults.length - 1 ? 0 : 1,
-                  borderBottomColor: MEDIA_HAIRLINE,
-                }}
-              >
-                <Text selectable style={{ fontSize: 15, fontWeight: "700", color: MEDIA_PRIMARY_TINT }}>
-                  {result.title}
-                </Text>
-                <Text
-                  selectable
-                  style={{ fontSize: 13, lineHeight: 18, color: MEDIA_PRIMARY_TINT_MUTED }}
-                >
-                  {[result.year, result.media_type === "tv" ? "TV Show" : "Movie"]
-                    .filter(Boolean)
-                    .join(" • ")}
-                </Text>
-              </Pressable>
+              />
             ))}
           </View>
         ) : null}
