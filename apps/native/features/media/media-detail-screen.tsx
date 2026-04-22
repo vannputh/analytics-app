@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { Alert, Text } from "react-native"
+import { Alert, PlatformColor, Text } from "react-native"
 import { router } from "expo-router"
 
 import {
@@ -22,13 +22,6 @@ import { MediaDetailMetadataSection } from "@/features/media/sections/media-deta
 import { MediaDetailQuickActionsSection } from "@/features/media/sections/media-detail-quick-actions-section"
 import { MediaDetailStatusHistorySection } from "@/features/media/sections/media-detail-status-history-section"
 import { MediaDetailSummarySection } from "@/features/media/sections/media-detail-summary-section"
-import { MEDIA_DETAIL_BACKGROUND } from "@/features/media/media-ui"
-
-const C = {
-  bg: MEDIA_DETAIL_BACKGROUND,
-  label: "#A1A1AA",
-  text: "#FFFFFF",
-}
 
 export function MediaDetailScreen({ entryId }: { entryId: string }) {
   const {
@@ -92,11 +85,11 @@ export function MediaDetailScreen({ entryId }: { entryId: string }) {
     if (loading) {
       return (
         <MediaScreenScrollView
-          style={{ backgroundColor: C.bg }}
+          style={{ backgroundColor: PlatformColor("systemGroupedBackground") }}
           contentContainerStyle={{ paddingTop: 20, paddingBottom: 20 }}
         >
           <MediaDetailSurface>
-            <Text selectable style={{ fontSize: 17, fontWeight: "600", color: C.text }}>
+            <Text selectable style={{ fontSize: 17, fontWeight: "600", color: PlatformColor("label") }}>
               Loading entry…
             </Text>
           </MediaDetailSurface>
@@ -106,14 +99,14 @@ export function MediaDetailScreen({ entryId }: { entryId: string }) {
 
     return (
       <MediaScreenScrollView
-        style={{ backgroundColor: C.bg }}
+        style={{ backgroundColor: PlatformColor("systemGroupedBackground") }}
         contentContainerStyle={{ paddingTop: 20, paddingBottom: 20 }}
       >
         <MediaDetailSurface>
-          <Text selectable style={{ fontSize: 17, fontWeight: "600", color: C.text }}>
+          <Text selectable style={{ fontSize: 17, fontWeight: "600", color: PlatformColor("label") }}>
             Entry not found
           </Text>
-          <Text selectable style={{ fontSize: 15, lineHeight: 22, color: C.label }}>
+          <Text selectable style={{ fontSize: 15, lineHeight: 22, color: PlatformColor("secondaryLabel") }}>
             This entry may have been deleted or has not loaded yet.
           </Text>
         </MediaDetailSurface>
@@ -157,7 +150,10 @@ export function MediaDetailScreen({ entryId }: { entryId: string }) {
   }
 
   return (
-    <MediaScreenScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: 20 }}>
+    <MediaScreenScrollView
+      style={{ backgroundColor: PlatformColor("systemGroupedBackground") }}
+      contentContainerStyle={{ paddingTop: 20 }}
+    >
       <MediaDetailHeroSection
         entry={currentEntry}
         onDelete={() =>
@@ -184,7 +180,7 @@ export function MediaDetailScreen({ entryId }: { entryId: string }) {
         timeTaken={timeTaken}
       />
 
-      {currentEntry.status === "Watching" || currentEntry.status === "Currently Watching" ? (
+      {currentEntry.status === "watching" || currentEntry.status === "watching" ? (
         <MediaDetailQuickActionsSection
           onDecrement={() => {
             void updateWatchingProgress(currentEntry.id, "decrement")

@@ -56,5 +56,6 @@
   "exclude": [
     "apps/native",
     "node_modules"
-  ]
+  ],
+  "extends": "expo/tsconfig.base"
 }

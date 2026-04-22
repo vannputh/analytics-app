@@ -34,14 +34,6 @@ export default function TabLayout() {
           <NativeTabs.Trigger.Label>{APP_TAB_ITEMS.insights.title}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon md={APP_TAB_ITEMS.insights.md} sf={APP_TAB_ITEMS.insights.sf} />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="profile">
-          <NativeTabs.Trigger.Label>{APP_TAB_ITEMS.profile.title}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon md={APP_TAB_ITEMS.profile.md} sf={APP_TAB_ITEMS.profile.sf} />
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="search" role="search">
-          <NativeTabs.Trigger.Label>{APP_TAB_ITEMS.search.title}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon md={APP_TAB_ITEMS.search.md} sf={APP_TAB_ITEMS.search.sf} />
-        </NativeTabs.Trigger>
       </NativeTabs>
     </MediaDiaryProvider>
   )

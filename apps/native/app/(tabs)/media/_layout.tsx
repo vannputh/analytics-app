@@ -25,13 +25,6 @@ export default function MediaLayout() {
         }}
       />
       <Stack.Screen
-        name="batch-edit"
-        options={{
-          title: "Batch Edit",
-          presentation: "formSheet",
-        }}
-      />
-      <Stack.Screen
         name="display-preferences"
         options={{
           title: "Display",
@@ -49,11 +42,6 @@ export default function MediaLayout() {
         name="entry/[id]"
         options={{
           title: "Entry",
-          contentStyle: { backgroundColor: "#000000" },
-          headerStyle: { backgroundColor: "#000000" },
-          headerTintColor: "#FFFFFF",
-          headerTitleStyle: { color: "#FFFFFF", fontWeight: "600" },
-          headerShadowVisible: false,
         }}
       />
       <Stack.Screen

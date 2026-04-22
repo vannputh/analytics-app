@@ -1,12 +1,6 @@
-import { Text, View } from "react-native"
+import { PlatformColor, Text, View } from "react-native"
 
 import { MediaDetailSurface } from "@/features/media/components/media-detail-surface"
-import { MEDIA_DETAIL_SURFACE_RAISED } from "@/features/media/media-ui"
-
-const C = {
-  label: "#A1A1AA",
-  text: "#FFFFFF",
-}
 
 export function MediaDetailStatusHistorySection({
   statusHistory,
@@ -15,11 +9,11 @@ export function MediaDetailStatusHistorySection({
 }) {
   return (
     <MediaDetailSurface>
-      <Text selectable style={{ fontSize: 17, fontWeight: "600", color: C.text }}>
+      <Text selectable style={{ fontSize: 17, fontWeight: "600", color: PlatformColor("label") }}>
         Status history
       </Text>
       {statusHistory.length === 0 ? (
-        <Text selectable style={{ fontSize: 15, lineHeight: 22, color: C.label }}>
+        <Text selectable style={{ fontSize: 15, lineHeight: 22, color: PlatformColor("secondaryLabel") }}>
           No status changes recorded yet.
         </Text>
       ) : (
@@ -31,10 +25,10 @@ export function MediaDetailStatusHistorySection({
                 borderRadius: 12,
                 borderCurve: "continuous",
                 padding: 14,
-                backgroundColor: MEDIA_DETAIL_SURFACE_RAISED,
+                backgroundColor: PlatformColor("secondarySystemGroupedBackground"),
               }}
             >
-              <Text selectable style={{ fontSize: 14, lineHeight: 20, color: C.text }}>
+              <Text selectable style={{ fontSize: 14, lineHeight: 20, color: PlatformColor("label") }}>
                 {item}
               </Text>
             </View>

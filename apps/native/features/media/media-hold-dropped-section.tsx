@@ -11,20 +11,12 @@ export function MediaHoldDroppedSection({
   displayPreferences,
   entries,
   onOpenEntry,
-  onToggleSelection,
-  selectedEntryIds,
-  selectionMode,
 }: {
   emptyLabel?: string
   displayPreferences: MediaDisplayPreferences
   entries: MediaEntry[]
   onOpenEntry(entryId: string): void
-  onToggleSelection(entryId: string): void
-  selectedEntryIds: string[]
-  selectionMode: boolean
 }) {
-  const selectedIds = new Set(selectedEntryIds)
-
   return (
     <View style={{ gap: 12 }}>
       {entries.length > 0 ? (
@@ -34,9 +26,6 @@ export function MediaHoldDroppedSection({
             displayPreferences={displayPreferences}
             entry={entry}
             onPress={() => onOpenEntry(entry.id)}
-            onToggleSelection={() => onToggleSelection(entry.id)}
-            selected={selectedIds.has(entry.id)}
-            selectionMode={selectionMode}
           />
         ))
       ) : (

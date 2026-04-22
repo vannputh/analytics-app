@@ -308,7 +308,7 @@ export async function getStats() {
       supabase
         .from('media_entries')
         .select('*', { count: 'exact', head: true })
-        .eq('status', 'Finished')
+        .eq('status', 'watched')
         .gte('finish_date', yearStart)
         .lte('finish_date', yearEnd),
 
@@ -414,7 +414,7 @@ export async function restartEntry(id: string): Promise<ActionResponse<MediaEntr
     }
 
     // Only restart if currently Dropped or On Hold
-    if (entry.status !== 'Dropped' && entry.status !== 'On Hold') {
+    if (entry.status !== 'dropped' && entry.status !== 'on hold') {
       return {
         success: false,
         error: 'Can only restart items that are Dropped or On Hold'
@@ -425,7 +425,7 @@ export async function restartEntry(id: string): Promise<ActionResponse<MediaEntr
     const { data: updatedEntry, error: updateError } = await (supabase
       .from('media_entries' as any) as any)
       .update({
-        status: 'Watching',
+        status: 'watching',
         finish_date: null,
         start_date: entry.start_date || new Date().toISOString().split('T')[0],
       } as any)

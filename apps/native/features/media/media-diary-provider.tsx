@@ -12,11 +12,9 @@ import {
   buildInitialEpisodeHistory,
   buildMediaEntryPayload,
   addEpisodeHistoryRecord,
-  applyFilters,
   defaultFilterState,
   deleteEpisodeHistoryRecord,
   extractFilterOptions,
-  mergeMetadataIntoDraft,
   parseEpisodeHistory,
   updateEpisodeHistoryRecord,
 } from "@analytics/domain"
@@ -48,7 +46,6 @@ import { supabase } from "@/lib/supabase"
 import {
   DEFAULT_MEDIA_DISPLAY_PREFERENCES,
   type MediaDiaryArea,
-  type MediaBatchEditPayload,
   type MediaDisplayPreferences,
   type MetadataSearchResult,
 } from "@/features/media/media-types"
@@ -68,9 +65,6 @@ interface UpdateWatchingDateInput {
 interface MediaDiaryContextValue extends DerivedMediaDiaryState {
   activeArea: MediaDiaryArea
   allEntries: MediaEntry[]
-  batchEditSelectedEntries(input: MediaBatchEditPayload): Promise<MediaEntry[]>
-  batchFetchMetadata(): Promise<void>
-  clearSelection(): void
   createEntry(draft: Partial<MediaDraft>): Promise<MediaEntry>
   deleteEpisodeHistoryAt(id: string, index: number): Promise<MediaEntry>
   deleteEntry(id: string): Promise<void>
@@ -86,15 +80,10 @@ interface MediaDiaryContextValue extends DerivedMediaDiaryState {
   refreshing: boolean
   restartEntry(id: string): Promise<MediaEntry>
   searchMetadata(query: string): Promise<MetadataSearchResult[]>
-  selectedEntries: MediaEntry[]
-  selectedEntryIds: string[]
-  selectionMode: boolean
   setActiveArea(nextArea: MediaDiaryArea): void
   setActiveWatchThisEntryId(entryId: string | null): void
   setDisplayPreference(key: keyof MediaDisplayPreferences, value: boolean): Promise<void>
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>
-  setSelectionMode(nextValue: boolean): void
-  toggleEntrySelection(id: string): void
   updateEntry(id: string, draft: Partial<MediaDraft>): Promise<MediaEntry>
   updateWatchingDate(id: string, input: UpdateWatchingDateInput): Promise<MediaEntry>
   updateWatchingProgress(id: string, direction: "increment" | "decrement"): Promise<MediaEntry>
@@ -125,8 +114,6 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<FilterState>(defaultFilterState)
-  const [selectionMode, setSelectionModeState] = useState(false)
-  const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([])
   const [displayPreferences, setDisplayPreferences] = useState<MediaDisplayPreferences>(
     DEFAULT_MEDIA_DISPLAY_PREFERENCES,
   )
@@ -151,10 +138,6 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
     [allEntries, filters],
   )
 
-  const selectedEntries = useMemo(
-    () => allEntries.filter((entry) => selectedEntryIds.includes(entry.id)),
-    [allEntries, selectedEntryIds],
-  )
   const watchThisEntry = useMemo(
     () => allEntries.find((entry) => entry.id === activeWatchThisEntryId) ?? null,
     [activeWatchThisEntryId, allEntries],
@@ -324,7 +307,6 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
 
   const removeEntry = useCallback((id: string) => {
     setAllEntries((current) => current.filter((entry) => entry.id !== id))
-    setSelectedEntryIds((current) => current.filter((entryId) => entryId !== id))
   }, [])
 
   const ensureUserId = useCallback(() => {
@@ -469,62 +451,6 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
     return await fetchMetadataFromApi(buildApiUrl(`/api/metadata?${searchParams.toString()}`))
   }, [])
 
-  const batchFetchMetadata = useCallback(async () => {
-    if (!mediaRepository) {
-      throw new Error(configurationError ?? "Native configuration is incomplete.")
-    }
-
-    const filteredWatchedEntries = applyFilters(derivedState.diaryEntries.watched, filters)
-    const entries = selectedEntries.length ? selectedEntries : filteredWatchedEntries
-
-    for (const entry of entries) {
-      if (!entry.title?.trim()) {
-        continue
-      }
-
-      try {
-        const metadata = await fetchMetadata({
-          title: entry.title,
-          type:
-            entry.medium === "TV Show" ? "series" : entry.medium === "Movie" ? "movie" : undefined,
-          season: entry.season ?? undefined,
-        })
-
-        const merged = mergeMetadataIntoDraft(entry, metadata)
-        const payload = buildMediaEntryPayload(merged)
-        const updatedEntry = await mediaRepository.updateEntry(entry.id, payload)
-        upsertEntry(updatedEntry)
-      } catch {
-        // Preserve current loop behavior; failures are non-fatal.
-      }
-    }
-  }, [
-    configurationError,
-    derivedState.diaryEntries.watched,
-    fetchMetadata,
-    filters,
-    mediaRepository,
-    selectedEntries,
-    upsertEntry,
-  ])
-
-  const batchEditSelectedEntries = useCallback(
-    async (input: MediaBatchEditPayload) => {
-      if (!mediaRepository) {
-        throw new Error(configurationError ?? "Native configuration is incomplete.")
-      }
-
-      const updatedEntries = await mediaRepository.batchUpdateEntries(selectedEntries, input)
-      setAllEntries((current) =>
-        updatedEntries.reduce((nextEntries, entry) => replaceEntry(nextEntries, entry), current),
-      )
-      setSelectedEntryIds([])
-      setSelectionModeState(false)
-      return updatedEntries
-    },
-    [configurationError, mediaRepository, selectedEntries],
-  )
-
   const updateWatchingProgress = useCallback(
     async (id: string, direction: "increment" | "decrement") => {
       if (!mediaRepository) {
@@ -607,24 +533,6 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
     [configurationError, ensureUserId, storageRepository],
   )
 
-  const toggleEntrySelection = useCallback((id: string) => {
-    setSelectedEntryIds((current) =>
-      current.includes(id) ? current.filter((entryId) => entryId !== id) : [...current, id],
-    )
-  }, [])
-
-  const clearSelection = useCallback(() => {
-    setSelectedEntryIds([])
-    setSelectionModeState(false)
-  }, [])
-
-  const setSelectionMode = useCallback((nextValue: boolean) => {
-    setSelectionModeState(nextValue)
-    if (!nextValue) {
-      setSelectedEntryIds([])
-    }
-  }, [])
-
   const setDisplayPreference = useCallback(
     async (key: keyof MediaDisplayPreferences, value: boolean) => {
       const nextPreferences = {
@@ -654,9 +562,6 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       ...derivedState,
       activeArea,
       allEntries,
-      batchEditSelectedEntries,
-      batchFetchMetadata,
-      clearSelection,
       createEntry,
       deleteEpisodeHistoryAt,
       deleteEntry,
@@ -674,15 +579,10 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       refreshing,
       restartEntry,
       searchMetadata,
-      selectedEntries,
-      selectedEntryIds,
-      selectionMode,
       setActiveArea,
       setActiveWatchThisEntryId,
       setDisplayPreference,
       setFilters,
-      setSelectionMode,
-      toggleEntrySelection,
       updateEntry,
       updateWatchingDate,
       updateWatchingProgress,
@@ -693,9 +593,6 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
     [
       activeArea,
       allEntries,
-      batchEditSelectedEntries,
-      batchFetchMetadata,
-      clearSelection,
       createEntry,
       deleteEpisodeHistoryAt,
       deleteEntry,
@@ -712,13 +609,8 @@ export function MediaDiaryProvider({ children }: { children: React.ReactNode }) 
       refreshing,
       restartEntry,
       searchMetadata,
-      selectedEntries,
-      selectedEntryIds,
-      selectionMode,
       setActiveArea,
       setDisplayPreference,
-      setSelectionMode,
-      toggleEntrySelection,
       updateEntry,
       updateWatchingDate,
       updateWatchingProgress,

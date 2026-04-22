@@ -1,11 +1,7 @@
-import { Text, View } from "react-native"
+import { PlatformColor, Text, View } from "react-native"
 
 import { MediaButton } from "@/features/media/media-button"
 import { MediaDetailSurface } from "@/features/media/components/media-detail-surface"
-
-const C = {
-  text: "#FFFFFF",
-}
 
 export function MediaDetailQuickActionsSection({
   onDecrement,
@@ -16,12 +12,12 @@ export function MediaDetailQuickActionsSection({
 }) {
   return (
     <MediaDetailSurface>
-      <Text selectable style={{ fontSize: 17, fontWeight: "600", color: C.text }}>
+      <Text selectable style={{ fontSize: 17, fontWeight: "600", color: PlatformColor("label") }}>
         Quick actions
       </Text>
       <View style={{ flexDirection: "row", gap: 12 }}>
-        <MediaButton label="Episode -" onPress={onDecrement} style={{ flex: 1 }} tone="dark" variant="secondary" />
-        <MediaButton label="Episode +" onPress={onIncrement} style={{ flex: 1 }} tone="dark" variant="primary" />
+        <MediaButton label="Episode -" onPress={onDecrement} style={{ flex: 1 }} variant="secondary" />
+        <MediaButton label="Episode +" onPress={onIncrement} style={{ flex: 1 }} variant="primary" />
       </View>
     </MediaDetailSurface>
   )

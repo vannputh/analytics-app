@@ -40,10 +40,10 @@ export type MediaMetadataOverrideField =
   | "title"
   | "type"
 
-const DEFAULT_STATUS = "Watching"
-const FINISHED_STATUS = "Finished"
-const RESTARTABLE_STATUSES = new Set(["Dropped", "On Hold"])
-const WATCHING_STATUSES = new Set(["Watching", "Currently Watching"])
+const DEFAULT_STATUS = "watching"
+const FINISHED_STATUS = "watched"
+const RESTARTABLE_STATUSES = new Set(["dropped", "on hold"])
+const WATCHING_STATUSES = new Set(["watching", "watching"])
 const OVERRIDE_FIELDS: MediaMetadataOverrideField[] = [
   "title",
   "poster_url",
@@ -406,7 +406,7 @@ export function buildRestartEntryPatch(
   }
 
   return {
-    status: "Watching",
+    status: "watching",
     finish_date: null,
     start_date: entry.start_date || today,
   } as const

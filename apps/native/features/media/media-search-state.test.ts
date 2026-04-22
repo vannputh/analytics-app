@@ -23,13 +23,13 @@ describe("native media search state", () => {
   it("defaults to filtered scope and derives results from current filter state", () => {
     const entries = [
       createMediaEntry("finished", {
-        status: "Finished",
+        status: "watched",
         title: "Moonrise",
         genre: ["Drama"],
         finish_date: "2026-01-10",
       }),
       createMediaEntry("planned", {
-        status: "Planned",
+        status: "planned",
         title: "Moon Queue",
         genre: ["Comedy"],
       }),
@@ -52,12 +52,12 @@ describe("native media search state", () => {
   it("can widen search to all entries without mutating the filtered search source", () => {
     const entries = [
       createMediaEntry("finished", {
-        status: "Finished",
+        status: "watched",
         title: "Moonrise",
         genre: ["Drama"],
       }),
       createMediaEntry("planned", {
-        status: "Planned",
+        status: "planned",
         title: "Moon Queue",
         genre: ["Comedy"],
       }),
@@ -80,7 +80,7 @@ describe("native media search state", () => {
   it("becomes inactive when the query is cleared", () => {
     const entries = [
       createMediaEntry("finished", {
-        status: "Finished",
+        status: "watched",
         title: "Moonrise",
       }),
     ]

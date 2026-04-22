@@ -191,7 +191,7 @@ export const MEDIA_SCHEMA: SchemaDefinition = {
     },
     {
       question: "What's on my watchlist?",
-      sql: `SELECT title, medium, platform FROM media_entries WHERE status = 'Plan to Watch' ORDER BY created_at DESC LIMIT 20`,
+      sql: `SELECT title, medium, platform FROM media_entries WHERE status = 'planned' ORDER BY created_at DESC LIMIT 20`,
       explanation: "List media marked as plan to watch",
     },
     {
@@ -512,9 +512,9 @@ Response:
   "type": "action",
   "intent": "Add films to planned watchlist",
   "actions": [
-    {"type": "create", "data": {"title": "Dune Part 3", "status": "Planned", "medium": "Movie"}},
-    {"type": "create", "data": {"title": "The Batman 2", "status": "Planned", "medium": "Movie"}},
-    {"type": "create", "data": {"title": "Avatar 3", "status": "Planned", "medium": "Movie"}}
+    {"type": "create", "data": {"title": "Dune Part 3", "status": "planned", "medium": "Movie"}},
+    {"type": "create", "data": {"title": "The Batman 2", "status": "planned", "medium": "Movie"}},
+    {"type": "create", "data": {"title": "Avatar 3", "status": "planned", "medium": "Movie"}}
   ]
 }
 
@@ -525,7 +525,7 @@ Response:
   "type": "action",
   "intent": "Update Inception to finished status with rating",
   "actions": [
-    {"type": "update", "data": {"title": "Inception", "status": "Finished", "my_rating": 9}}
+    {"type": "update", "data": {"title": "Inception", "status": "watched", "my_rating": 9}}
   ]
 }
 
@@ -536,8 +536,8 @@ Response:
   "type": "action",
   "intent": "Add new film and update existing film",
   "actions": [
-    {"type": "create", "data": {"title": "Tenet", "status": "Planned", "medium": "Movie"}},
-    {"type": "update", "data": {"title": "Interstellar", "status": "Finished"}}
+    {"type": "create", "data": {"title": "Tenet", "status": "planned", "medium": "Movie"}},
+    {"type": "update", "data": {"title": "Interstellar", "status": "watched"}}
   ]
 }
 
@@ -555,14 +555,14 @@ Response:
 RULES FOR ACTIONS:
 1. For CREATE actions:
    - Always include "title" (required)
-   - Include "status" if mentioned or implied (e.g., "add to planned" = status "Planned")
+   - Include "status" if mentioned or implied (e.g., "add to planned" = status "planned")
    - Include "medium" if known or can be inferred (default to "Movie" for films)
    - Include other fields if mentioned (rating, genre, platform, etc.)
 
 2. For UPDATE actions:
    - Always include "title" to identify the entry
    - Include only the fields that should be changed
-   - Use exact status values: "Finished", "Watching", "Currently Watching", "On Hold", "Dropped", "Plan to Watch", "Planned"
+   - Use exact status values: "watched", "watching", "watching", "on hold", "dropped", "planned", "planned"
 
 3. For DELETE actions:
    - Only include "title" to identify what to delete

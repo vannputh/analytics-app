@@ -1,101 +1,25 @@
-"use client"
-
-import { useState, useCallback } from "react"
-import { FoodEntry } from "@/lib/database.types"
-import { FoodCalendarView } from "@/components/food-calendar-view"
-import { FoodDetailsDialog } from "@/components/food-details-dialog"
-import { FoodAddDialog } from "@/components/food-add-dialog"
-import { PageHeader } from "@/components/page-header"
-
 export default function FoodPage() {
-    const [selectedEntry, setSelectedEntry] = useState<FoodEntry | null>(null)
-
-
-    const [editingEntry, setEditingEntry] = useState<FoodEntry | null>(null)
-    const [templateEntry, setTemplateEntry] = useState<FoodEntry | null>(null)
-    const [initialDateForAdd, setInitialDateForAdd] = useState<string | undefined>(undefined)
-    const [isDetailsOpen, setIsDetailsOpen] = useState(false)
-    const [isAddOpen, setIsAddOpen] = useState(false)
-    const [refreshTrigger, setRefreshTrigger] = useState(0)
-
-    const handleViewEntry = useCallback((entry: FoodEntry) => {
-        setSelectedEntry(entry)
-        setIsDetailsOpen(true)
-    }, [])
-
-    const handleEditEntry = useCallback((entry: FoodEntry) => {
-        setEditingEntry(entry)
-        setIsDetailsOpen(false)
-        setIsAddOpen(true)
-    }, [])
-
-    const handleAddEntry = useCallback((date?: string) => {
-        setEditingEntry(null)
-        setTemplateEntry(null)
-        setInitialDateForAdd(date)
-        setIsAddOpen(true)
-    }, [])
-
-    const handleDuplicateEntry = useCallback((entry: FoodEntry) => {
-        setTemplateEntry(entry)
-        setEditingEntry(null)
-        setInitialDateForAdd(new Date().toISOString().slice(0, 10))
-        setIsDetailsOpen(false)
-        setIsAddOpen(true)
-    }, [])
-
-    const handleDeleteEntry = useCallback((id: string) => {
-        setRefreshTrigger((prev) => prev + 1)
-    }, [])
-
-    const handleEntrySuccess = useCallback((entry: FoodEntry) => {
-        setRefreshTrigger((prev) => prev + 1)
-        setIsAddOpen(false)
-        setEditingEntry(null)
-        setTemplateEntry(null)
-    }, [])
-
-    return (
-        <div className="min-h-screen bg-background">
-            {/* Header */}
-            <PageHeader title="Food & Drinks" openFoodAddDialog={handleAddEntry} />
-
-            {/* Main Content */}
-            <main className="p-4 sm:p-6">
-                <FoodCalendarView
-                    onAddEntry={handleAddEntry}
-                    onViewEntry={handleViewEntry}
-                    onEditEntry={handleEditEntry}
-                    refreshTrigger={refreshTrigger}
-                />
-            </main>
-
-            {/* Entry Details Dialog */}
-            <FoodDetailsDialog
-                entry={selectedEntry}
-                open={isDetailsOpen}
-                onOpenChange={setIsDetailsOpen}
-                onEdit={handleEditEntry}
-                onDuplicate={handleDuplicateEntry}
-                onDelete={handleDeleteEntry}
-            />
-
-            {/* Add/Edit Dialog */}
-            <FoodAddDialog
-                entry={editingEntry}
-                open={isAddOpen}
-                onOpenChange={(open) => {
-                    setIsAddOpen(open)
-                    if (!open) {
-                        setEditingEntry(null)
-                        setTemplateEntry(null)
-                        setInitialDateForAdd(undefined)
-                    }
-                }}
-                onSuccess={handleEntrySuccess}
-                initialDate={initialDateForAdd}
-                template={templateEntry}
-            />
+  return (
+    <main className="min-h-screen bg-background px-6 py-16">
+      <div className="mx-auto flex max-w-2xl flex-col gap-6 rounded-3xl border bg-card p-8">
+        <p className="text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground">
+          Food Moved
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          The food diary now lives in Expo.
+        </h1>
+        <p className="text-sm leading-6 text-muted-foreground">
+          The shipped food experience is now the native calendar-first diary in `apps/native`,
+          including add/edit flows, detail screens, quick add, duplicate, and delete actions.
+        </p>
+        <p className="text-sm leading-6 text-muted-foreground">
+          The legacy browser analytics screen at `/food/analytics` remains temporarily available
+          while native food analytics is still being migrated.
+        </p>
+        <div className="rounded-2xl bg-muted/50 px-4 py-3">
+          <p className="text-sm font-mono">Run `bun run native:start` to open the native food diary.</p>
         </div>
-    )
+      </div>
+    </main>
+  )
 }

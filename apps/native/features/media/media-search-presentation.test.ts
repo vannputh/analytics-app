@@ -17,7 +17,7 @@ function createMediaEntry(id: string, overrides: Partial<MediaEntry> = {}): Medi
     updated_at: "2026-01-01T00:00:00.000Z",
     medium: "Movie",
     type: "Movie",
-    status: "Watching",
+    status: "watching",
     ...overrides,
   } as MediaEntry
 }
@@ -53,7 +53,7 @@ describe("native media search presentation", () => {
     assert.equal(state.shouldFetchFallback, false)
     assert.equal(state.summary, "1 result")
     assert.equal(state.items[0]?.kind, "local")
-    assert.equal(state.items[0]?.primaryLabel, "Watching")
+    assert.equal(state.items[0]?.primaryLabel, "watching")
   })
 
   it("requests API fallback when there are no local matches for a two-character query", () => {

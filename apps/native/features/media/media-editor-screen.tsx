@@ -3,12 +3,15 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react"
-import { Alert } from "react-native"
+import { Alert, Keyboard, Platform, TextInput, View } from "react-native"
 
 import * as ImagePicker from "expo-image-picker"
+import * as Haptics from "expo-haptics"
 import { router } from "expo-router"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import {
   applyMediaDraftRules,
@@ -35,6 +38,13 @@ import {
 } from "@/features/media/media-editor-autocomplete"
 import { applySelectedMetadataToDraft } from "@/features/media/media-editor-metadata"
 import {
+  createSelectedMetadataFeedback,
+  deriveMediaEditorFooterLayout,
+  deriveMediaEditorSaveFeedback,
+  getMetadataSourceFeedbackLabel,
+  type MediaEditorStatusFeedback,
+} from "@/features/media/media-editor-ux"
+import {
   createInitialMediaEditorSectionState,
   toggleMediaEditorSection,
 } from "@/features/media/media-editor-sections"
@@ -42,11 +52,12 @@ import { MediaMetadataReview } from "@/features/media/media-metadata-review"
 import { useMediaDiary } from "@/features/media/media-diary-provider"
 import { MediaScreenScrollView } from "@/features/media/primitives/media-screen-scroll-view"
 import { MediaEditorCoreSection } from "@/features/media/sections/media-editor-core-section"
+import { MediaEditorCoreDetailsSection } from "@/features/media/sections/media-editor-core-details-section"
 import { MediaEditorFooterActions } from "@/features/media/sections/media-editor-footer-actions"
 import { MediaEditorMetadataSection } from "@/features/media/sections/media-editor-metadata-section"
 import { MediaEditorProgressSection } from "@/features/media/sections/media-editor-progress-section"
 import { MediaEditorRatingsSection } from "@/features/media/sections/media-editor-ratings-section"
-import type { MetadataSearchResult } from "@/features/media/media-types"
+import type { MetadataSearchResult, MetadataSearchSource } from "@/features/media/media-types"
 
 function toNumberOrNull(value: string) {
   if (!value.trim()) {
@@ -74,6 +85,7 @@ export function MediaEditorScreen({
     updateEntry,
     uploadPoster,
   } = useMediaDiary()
+  const insets = useSafeAreaInsets()
 
   const [draft, setDraft] = useState<MediaDraft>(() =>
     createInitialEditorDraft(entry, mode, initialDraft),
@@ -84,12 +96,21 @@ export function MediaEditorScreen({
   const [pendingMetadata, setPendingMetadata] = useState<MediaMetadata | null>(null)
   const [overrideFields, setOverrideFields] = useState<MediaMetadataOverrideField[]>([])
   const [expandedSections, setExpandedSections] = useState(createInitialMediaEditorSectionState)
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
+  const [keyboardVisible, setKeyboardVisible] = useState(false)
+  const [quickAddFeedback, setQuickAddFeedback] = useState<MediaEditorStatusFeedback | null>(null)
+  const [selectedMetadataSource, setSelectedMetadataSource] = useState<MetadataSearchSource | null>(null)
+  const [selectedTitleSnapshot, setSelectedTitleSnapshot] = useState<string | null>(null)
   const deferredTitle = useDeferredValue(draft.title)
+  const titleInputRef = useRef<TextInput | null>(null)
 
   useEffect(() => {
     setDraft(createInitialEditorDraft(entry, mode, initialDraft))
     setExpandedSections(createInitialMediaEditorSectionState())
     setAutocompleteState(resetMediaEditorAutocompleteState())
+    setQuickAddFeedback(null)
+    setSelectedMetadataSource(null)
+    setSelectedTitleSnapshot(null)
   }, [entry, initialDraft, mode])
 
   useEffect(() => {
@@ -138,6 +159,40 @@ export function MediaEditorScreen({
     }
   }, [deferredTitle, searchMetadata])
 
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow"
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide"
+
+    const showSubscription = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardVisible(true)
+      setKeyboardHeight(event.endCoordinates.height)
+    })
+
+    const hideSubscription = Keyboard.addListener(hideEvent, () => {
+      setKeyboardVisible(false)
+      setKeyboardHeight(0)
+    })
+
+    return () => {
+      showSubscription.remove()
+      hideSubscription.remove()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!selectedTitleSnapshot) {
+      return
+    }
+
+    if (draft.title.trim() === selectedTitleSnapshot.trim()) {
+      return
+    }
+
+    setSelectedMetadataSource(null)
+    setSelectedTitleSnapshot(null)
+    setQuickAddFeedback(null)
+  }, [draft.title, selectedTitleSnapshot])
+
   const conflictFields = useMemo(
     () => (pendingMetadata ? getMetadataOverrideFields(draft, pendingMetadata) : []),
     [draft, pendingMetadata],
@@ -153,6 +208,23 @@ export function MediaEditorScreen({
     setDraft((current) => applySelectedMetadataToDraft(current, metadata))
     setPendingMetadata(null)
     setOverrideFields([])
+  }
+
+  async function triggerFeedback(type: "selection" | "success" | "error") {
+    if (process.env.EXPO_OS !== "ios") {
+      return
+    }
+
+    if (type === "selection") {
+      await Haptics.selectionAsync()
+      return
+    }
+
+    await Haptics.notificationAsync(
+      type === "success"
+        ? Haptics.NotificationFeedbackType.Success
+        : Haptics.NotificationFeedbackType.Error,
+    )
   }
 
   async function handleMetadataFetch(
@@ -174,22 +246,44 @@ export function MediaEditorScreen({
       })
 
       const nextConflictFields = getMetadataOverrideFields(draft, metadata)
+      const sourceLabel = getMetadataSourceFeedbackLabel(source)
 
       if (nextConflictFields.length) {
         if (options?.autoApplyConflicts) {
           applySelectedSearchMetadata(metadata)
+          setSelectedMetadataSource(source)
+          setSelectedTitleSnapshot(metadata.title ?? params?.title ?? draft.title)
+          setQuickAddFeedback(createSelectedMetadataFeedback(source))
+          void triggerFeedback("selection")
           return true
         }
 
         setPendingMetadata(metadata)
         setOverrideFields(nextConflictFields)
+        setExpandedSections((current) => ({ ...current, metadata: true }))
+        setQuickAddFeedback({
+          message: `${sourceLabel}. Review the suggested metadata changes below.`,
+          tone: "neutral",
+        })
         return true
       }
 
       applyMetadata(metadata)
+      setSelectedMetadataSource(source)
+      setSelectedTitleSnapshot(metadata.title ?? params?.title ?? draft.title)
+      setQuickAddFeedback({
+        message: `${sourceLabel}. Draft updated with fresh metadata.`,
+        tone: "success",
+      })
+      void triggerFeedback(options?.autoApplyConflicts ? "selection" : "success")
       return true
     } catch (fetchError) {
-      Alert.alert("Metadata fetch failed", fetchError instanceof Error ? fetchError.message : "Unknown error")
+      const message = fetchError instanceof Error ? fetchError.message : "Unable to fetch metadata."
+      setQuickAddFeedback({
+        message,
+        tone: "error",
+      })
+      void triggerFeedback("error")
       return false
     } finally {
       setMetadataLoading(false)
@@ -247,7 +341,11 @@ export function MediaEditorScreen({
 
     try {
       if (!draft.title.trim()) {
-        throw new Error("Title is required")
+        setQuickAddFeedback({
+          message: "Add a title before saving.",
+          tone: "warning",
+        })
+        return
       }
 
       if (mode === "edit" && entry) {
@@ -256,22 +354,48 @@ export function MediaEditorScreen({
         await createEntry(draft)
       }
 
+      void triggerFeedback("success")
       router.back()
     } catch (saveError) {
+      void triggerFeedback("error")
       Alert.alert("Unable to save", saveError instanceof Error ? saveError.message : "Unknown error")
     } finally {
       setSaving(false)
     }
   }
 
+  const footerLayout = deriveMediaEditorFooterLayout(keyboardVisible)
+  const saveFeedback = deriveMediaEditorSaveFeedback({
+    draft,
+    saving,
+    selectedSource: selectedMetadataSource,
+  })
+  const selectedSourceLabel = selectedMetadataSource
+    ? getMetadataSourceFeedbackLabel(selectedMetadataSource)
+    : null
+  const saveDisabled = saving || !draft.title.trim()
+  const contentBottomPadding = Math.max(insets.bottom + 24, keyboardVisible ? keyboardHeight + 24 : 24)
+
   return (
     <MediaScreenScrollView
+      keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="always"
       style={{ backgroundColor: "#F4F3EF" }}
-      contentContainerStyle={{ paddingTop: 20 }}
+      contentContainerStyle={{
+        paddingTop: 20,
+        paddingBottom: contentBottomPadding,
+      }}
     >
       <MediaEditorCoreSection
+        compact={keyboardVisible}
         draft={draft}
+        feedback={quickAddFeedback}
+        onChangeSelection={() => {
+          setSelectedMetadataSource(null)
+          setSelectedTitleSnapshot(null)
+          setQuickAddFeedback(null)
+          titleInputRef.current?.focus()
+        }}
         onChangeTitle={(value) => {
           setAutocompleteState((current) => ({ ...current, error: null }))
           setDraft((current) => ({ ...current, title: value }))
@@ -279,12 +403,20 @@ export function MediaEditorScreen({
         onSearchResultPress={(result) => {
           void handleSearchResultPress(result)
         }}
-        onSelectMedium={(value) => setDraft((current) => ({ ...current, medium: value }))}
-        onSelectStatus={(value) => setDraft((current) => ({ ...current, status: value }))}
-        onSelectType={(value) => setDraft((current) => ({ ...current, type: value }))}
         searchError={autocompleteState.error}
         searchLoading={autocompleteState.loading}
         searchResults={autocompleteState.results}
+        selectedSource={selectedMetadataSource}
+        titleInputRef={titleInputRef}
+      />
+
+      <MediaEditorCoreDetailsSection
+        compact={keyboardVisible}
+        draft={draft}
+        selectedSourceLabel={selectedSourceLabel}
+        onSelectMedium={(value) => setDraft((current) => ({ ...current, medium: value }))}
+        onSelectStatus={(value) => setDraft((current) => ({ ...current, status: value }))}
+        onSelectType={(value) => setDraft((current) => ({ ...current, type: value }))}
       />
 
       <MediaDisclosureCard
@@ -391,6 +523,10 @@ export function MediaEditorScreen({
             onApply={() => {
               if (pendingMetadata) {
                 applyMetadata(pendingMetadata, overrideFields)
+                setQuickAddFeedback({
+                  message: "Metadata changes applied to the draft.",
+                  tone: "success",
+                })
               }
             }}
           />
@@ -398,12 +534,16 @@ export function MediaEditorScreen({
       </MediaDisclosureCard>
 
       <MediaEditorFooterActions
+        compact={footerLayout === "compact"}
+        disabled={saveDisabled}
         mode={mode}
         onCancel={() => router.back()}
         onSave={() => {
           void handleSave()
         }}
         saving={saving}
+        statusMessage={saveFeedback.message}
+        statusTone={saveFeedback.tone}
       />
     </MediaScreenScrollView>
   )

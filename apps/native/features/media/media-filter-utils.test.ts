@@ -17,7 +17,7 @@ describe("media filter helpers", () => {
         ...defaultFilterState,
         dateFrom: "2026-01-01",
         genres: ["Drama", "Mystery"],
-        statuses: ["Finished"],
+        statuses: ["watched"],
       }),
       4,
     )

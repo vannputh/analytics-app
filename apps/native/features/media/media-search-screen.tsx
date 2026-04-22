@@ -12,6 +12,7 @@ import {
   type MediaSearchFallbackState,
 } from "@/features/media/media-search-presentation"
 import { MediaTextField } from "@/features/media/primitives/media-text-field"
+import { createMediaSearchListItemFromEntryResult } from "@/features/media/media-search-list-item"
 import { MediaSearchResultRow } from "@/features/media/media-search-result-row"
 import { deriveMediaSearchState } from "@/features/media/media-search-state"
 import { MediaSurface } from "@/features/media/media-surface"
@@ -40,6 +41,28 @@ export function MediaSearchScreen() {
       }),
     [fallbackState, searchState.normalizedQuery, searchState.results],
   )
+
+  const recentItems = useMemo(() => {
+    if (searchState.normalizedQuery) return []
+
+    const topRecent = [...allEntries]
+      .sort((a, b) => {
+        const aDate = new Date(a.updated_at || a.created_at || 0).getTime()
+        const bDate = new Date(b.updated_at || b.created_at || 0).getTime()
+        return bDate - aDate
+      })
+      .slice(0, 5)
+
+    return topRecent.map((entry) => {
+      const item = createMediaSearchListItemFromEntryResult({
+        entry,
+        matchKind: "secondary-field",
+        matchedField: "status",
+      })
+      item.detailLabel = "Recent addition"
+      return item
+    })
+  }, [allEntries, searchState.normalizedQuery])
 
   useEffect(() => {
     let active = true
@@ -109,52 +132,58 @@ export function MediaSearchScreen() {
 
   const listHeader = (
     <View style={{ gap: 14, paddingBottom: 12 }}>
-      <MediaSurface glass>
-        <View style={{ gap: 14 }}>
-          {usesHeaderSearch ? null : (
-            <AdaptiveGlass
-              isInteractive
-              style={{
-                borderRadius: 16,
-                borderCurve: "continuous",
-                flexDirection: "row",
-                alignItems: "center",
-                minHeight: 48,
-                paddingHorizontal: 12,
-                gap: 8,
-              }}
-            >
-              <Symbol name="magnifyingglass" size={16} tintColor={PlatformColor("secondaryLabel")} />
-              <MediaTextField
-                autoCapitalize="none"
-                clearButtonMode="while-editing"
-                onChangeText={setQuery}
-                placeholder="Search"
-                returnKeyType="search"
+      {(!usesHeaderSearch || searchState.isActive) ? (
+        <MediaSurface glass>
+          <View style={{ gap: 14 }}>
+            {!usesHeaderSearch && (
+              <AdaptiveGlass
+                isInteractive
                 style={{
-                  flex: 1,
-                  fontSize: 17,
-                  backgroundColor: "transparent",
-                  minHeight: 40,
-                  paddingHorizontal: 0,
-                  paddingVertical: 8,
+                  borderRadius: 16,
+                  borderCurve: "continuous",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  minHeight: 48,
+                  paddingHorizontal: 12,
+                  gap: 8,
                 }}
-                value={query}
-              />
-            </AdaptiveGlass>
-          )}
+              >
+                <Symbol name="magnifyingglass" size={16} tintColor={PlatformColor("secondaryLabel")} />
+                <MediaTextField
+                  autoCapitalize="none"
+                  clearButtonMode="while-editing"
+                  onChangeText={setQuery}
+                  placeholder="Search"
+                  returnKeyType="search"
+                  style={{
+                    flex: 1,
+                    fontSize: 17,
+                    backgroundColor: "transparent",
+                    minHeight: 40,
+                    paddingHorizontal: 0,
+                    paddingVertical: 8,
+                  }}
+                  value={query}
+                />
+              </AdaptiveGlass>
+            )}
 
-          {searchState.isActive ? (
-            <Text selectable style={{ fontSize: 13, color: PlatformColor("secondaryLabel") }}>
-              {presentation.summary}
-            </Text>
-          ) : (
-            <Text selectable style={{ fontSize: 13, color: PlatformColor("secondaryLabel") }}>
-              Search every movie and show in your diary.
-            </Text>
-          )}
+            {searchState.isActive ? (
+              <Text selectable style={{ fontSize: 13, color: PlatformColor("secondaryLabel") }}>
+                {presentation.summary}
+              </Text>
+            ) : null}
+          </View>
+        </MediaSurface>
+      ) : null}
+
+      {!searchState.isActive && recentItems.length > 0 && (
+        <View style={{ paddingHorizontal: 4, marginTop: usesHeaderSearch ? 4 : 0 }}>
+          <Text selectable style={{ fontSize: 20, fontWeight: "700", color: PlatformColor("label") }}>
+            Recent Additions
+          </Text>
         </View>
-      </MediaSurface>
+      )}
     </View>
   )
 
@@ -221,7 +250,7 @@ export function MediaSearchScreen() {
         contentContainerStyle={{ padding: 18, paddingTop: usesHeaderSearch ? 24 : 18, gap: 12, paddingBottom: 40 }}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="always"
-        data={presentation.items}
+        data={searchState.isActive ? presentation.items : recentItems}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <MediaSearchResultRow

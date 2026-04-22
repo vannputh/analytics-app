@@ -8,10 +8,9 @@ import { useMediaDiary } from "@/features/media/media-diary-provider"
 import { HeaderActions } from "@/features/media/media-header-actions"
 
 export function MediaDiaryHeader() {
-  const { diaryEntries, filters, selectionMode, setActiveWatchThisEntryId, setSelectionMode } = useMediaDiary()
+  const { diaryEntries, filters, setActiveWatchThisEntryId } = useMediaDiary()
   const activeFilterCount = countActiveMediaFilters(filters)
   const hasPlannedEntries = diaryEntries.planned.length > 0
-  const selectionLabel = selectionMode ? "Done Selecting" : "Select Entries"
   const filterSubtitle = activeFilterCount > 0 ? `${activeFilterCount} active` : undefined
 
   function openWatchThis() {
@@ -73,13 +72,6 @@ export function MediaDiaryHeader() {
               Watch This
             </Stack.Toolbar.MenuAction>
           ) : null}
-          <Stack.Toolbar.MenuAction
-            icon={selectionMode ? "checkmark.circle" : "checklist"}
-            isOn={selectionMode}
-            onPress={() => setSelectionMode(!selectionMode)}
-          >
-            {selectionLabel}
-          </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
     </>

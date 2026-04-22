@@ -220,7 +220,7 @@ export function MediaDetailsDialog({
                 // New entry - initialize with defaults
                 const initial = {
                     title: "",
-                    status: "Watching",
+                    status: "watching",
                     medium: "Movie",
                     episodes_watched: 0,
                     start_date: new Date().toISOString().split("T")[0],
@@ -235,16 +235,16 @@ export function MediaDetailsDialog({
         }
     }, [open, entry]);
 
-    // When finish_date is set, auto-set status to "Finished"
+    // When finish_date is set, auto-set status to "watched"
     useEffect(() => {
         if (formData.finish_date) {
-            setFormData(prev => ({ ...prev, status: "Finished" }));
+            setFormData(prev => ({ ...prev, status: "watched" }));
         }
     }, [formData.finish_date]);
 
-    // When status is set to "Finished", auto-sync episodes_watched to episodes
+    // When status is set to "watched", auto-sync episodes_watched to episodes
     useEffect(() => {
-        if (formData.status === "Finished" && formData.episodes && formData.episodes_watched !== formData.episodes) {
+        if (formData.status === "watched" && formData.episodes && formData.episodes_watched !== formData.episodes) {
             setFormData(prev => ({ ...prev, episodes_watched: prev.episodes }));
         }
     }, [formData.status, formData.episodes]);
@@ -334,7 +334,7 @@ export function MediaDetailsDialog({
                     
                     // Auto-create episode history for Watching or Finished status
                     const shouldAutoCreateEpisodes = 
-                        (formData.status === "Watching" || formData.status === "Finished") && 
+                        (formData.status === "watching" || formData.status === "watched") && 
                         formData.episodes && 
                         formData.episodes > 0;
                     
@@ -343,7 +343,7 @@ export function MediaDetailsDialog({
                         let watchedDate: string;
                         let episodesToCreate: number;
                         
-                        if (formData.status === "Watching") {
+                        if (formData.status === "watching") {
                             // For Watching: create only episode 1 with start_date
                             watchedDate = formData.start_date || new Date().toISOString();
                             episodesToCreate = 1;
@@ -910,7 +910,7 @@ export function MediaDetailsDialog({
                                         <div className="space-y-2">
                                             <Label>Status</Label>
                                             <Select
-                                                value={formData.status || "Planned"}
+                                                value={formData.status || "planned"}
                                                 onValueChange={(val) => setFormData(p => ({ ...p, status: val }))}
                                             >
                                                 <SelectTrigger><SelectValue /></SelectTrigger>

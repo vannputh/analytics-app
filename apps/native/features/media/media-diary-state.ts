@@ -33,7 +33,7 @@ export const DEFAULT_MEDIA_DIARY_AREA: MediaDiaryArea = "watched"
 const MEDIA_DIARY_AREA_PRESENTATIONS: Record<MediaDiaryArea, MediaDiaryAreaPresentation> = {
   watching: {
     icon: "play.circle.fill",
-    segmentLabel: "Watching",
+    segmentLabel: "watching",
     title: "Watching Now",
   },
   watched: {
@@ -53,17 +53,17 @@ const MEDIA_DIARY_AREA_PRESENTATIONS: Record<MediaDiaryArea, MediaDiaryAreaPrese
   },
   dropped: {
     icon: "xmark.circle.fill",
-    segmentLabel: "Dropped",
-    title: "Dropped",
+    segmentLabel: "dropped",
+    title: "dropped",
   },
 }
 
 function getPausedEntries(entries: MediaEntry[]) {
-  return entries.filter((entry) => entry.status === "On Hold")
+  return entries.filter((entry) => entry.status === "on hold")
 }
 
 function getDroppedEntries(entries: MediaEntry[]) {
-  return entries.filter((entry) => entry.status === "Dropped")
+  return entries.filter((entry) => entry.status === "dropped")
 }
 
 export function deriveMediaDiaryState(
@@ -87,7 +87,7 @@ export function normalizeMediaDiaryArea(value: unknown): MediaDiaryArea {
   }
 
   if (value === "holdAndDropped") {
-    return "paused"
+    return "on hold"
   }
 
   if (typeof value === "string" && MEDIA_DIARY_AREAS.includes(value as MediaDiaryArea)) {
@@ -126,7 +126,7 @@ export function getMediaDiaryAreaContext(
         count: diaryEntries.planned.length,
         ...presentation,
       }
-    case "paused":
+    case "on hold":
       return {
         count: pausedEntries.length,
         ...presentation,

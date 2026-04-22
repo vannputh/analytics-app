@@ -245,7 +245,7 @@ describe("media repository services", () => {
         {
           id: "entry-1",
           title: "Arrival",
-          status: "Finished",
+          status: "watched",
           medium: "Movie",
           type: "Documentary",
           platform: "Netflix",
@@ -274,14 +274,14 @@ describe("media repository services", () => {
         {
           id: "entry-1",
           title: "Lost",
-          status: "Dropped",
+          status: "dropped",
           start_date: null,
           genre: ["Mystery"],
         },
         {
           id: "entry-2",
           title: "Dark",
-          status: "Watching",
+          status: "watching",
           genre: ["Sci-Fi"],
         },
       ],
@@ -289,7 +289,7 @@ describe("media repository services", () => {
     const repository = createMediaRepository(fake.client)
 
     const restarted = await repository.restartEntry("entry-1", "2026-02-01")
-    assert.equal(restarted.status, "Watching")
+    assert.equal(restarted.status, "watching")
     assert.equal(restarted.start_date, "2026-02-01")
 
     const updated = await repository.batchUpdateEntries(

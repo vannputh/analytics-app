@@ -9,15 +9,14 @@ import { MEDIA_PRIMARY_TINT } from "@/features/media/media-ui"
 import { MediaAddHeaderButton } from "@/features/media/media-search-launcher"
 
 export function HeaderActions() {
-  const { diaryEntries, filters, selectionMode, setActiveWatchThisEntryId, setSelectionMode } = useMediaDiary()
+  const { diaryEntries, filters, setActiveWatchThisEntryId } = useMediaDiary()
   const activeFilterCount = countActiveMediaFilters(filters)
   const hasPlannedEntries = diaryEntries.planned.length > 0
   const menuIcon =
     activeFilterCount > 0 ? "line.3.horizontal.decrease.circle.fill" : "ellipsis.circle"
 
   function openMenuActions() {
-    const selectLabel = selectionMode ? "Done Selecting" : "Select Entries"
-    const cancelIndex = hasPlannedEntries ? 4 : 3
+    const cancelIndex = hasPlannedEntries ? 3 : 2
 
     const handleIndex = (index: number) => {
       if (index === 0) {
@@ -39,11 +38,6 @@ export function HeaderActions() {
 
         setActiveWatchThisEntryId(random.id)
         router.push("/media/watch-this")
-        return
-      }
-
-      if (index === (hasPlannedEntries ? 3 : 2)) {
-        setSelectionMode(!selectionMode)
       }
     }
 
@@ -52,8 +46,8 @@ export function HeaderActions() {
         {
           cancelButtonIndex: cancelIndex,
           options: hasPlannedEntries
-            ? ["Filters", "Display Preferences", "Watch This", selectLabel, "Cancel"]
-            : ["Filters", "Display Preferences", selectLabel, "Cancel"],
+            ? ["Filters", "Display Preferences", "Watch This", "Cancel"]
+            : ["Filters", "Display Preferences", "Cancel"],
         },
         (selectedIndex) => {
           if (selectedIndex === cancelIndex) {
@@ -83,10 +77,6 @@ export function HeaderActions() {
             } as const,
           ]
         : []),
-      {
-        text: selectLabel,
-        onPress: () => handleIndex(hasPlannedEntries ? 3 : 2),
-      },
       { text: "Cancel", style: "cancel" },
     ])
   }

@@ -16,9 +16,6 @@ export function MediaDiaryActiveAreaPanel({
   loading,
   onIncrementWatching,
   onOpenEntry,
-  onToggleSelection,
-  selectedEntryIds,
-  selectionMode,
   watchedEntries,
 }: {
   activeArea: MediaDiaryArea
@@ -27,13 +24,10 @@ export function MediaDiaryActiveAreaPanel({
   loading: boolean
   onIncrementWatching(entryId: string): Promise<unknown>
   onOpenEntry(entryId: string): void
-  onToggleSelection(entryId: string): void
-  selectedEntryIds: string[]
-  selectionMode: boolean
   watchedEntries: MediaEntry[]
 }) {
-  const pausedEntries = diaryEntries.holdAndDropped.filter((entry) => entry.status === "On Hold")
-  const droppedEntries = diaryEntries.holdAndDropped.filter((entry) => entry.status === "Dropped")
+  const pausedEntries = diaryEntries.holdAndDropped.filter((entry) => entry.status === "on hold")
+  const droppedEntries = diaryEntries.holdAndDropped.filter((entry) => entry.status === "dropped")
   const transitionValue = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
@@ -83,9 +77,6 @@ export function MediaDiaryActiveAreaPanel({
           displayPreferences={displayPreferences}
           entries={watchedEntries}
           onOpenEntry={onOpenEntry}
-          onToggleSelection={onToggleSelection}
-          selectedEntryIds={selectedEntryIds}
-          selectionMode={selectionMode}
         />
       ) : null}
 
@@ -93,21 +84,15 @@ export function MediaDiaryActiveAreaPanel({
         <MediaPlannedSection
           entries={diaryEntries.planned}
           onOpenEntry={onOpenEntry}
-          onToggleSelection={onToggleSelection}
-          selectedEntryIds={selectedEntryIds}
-          selectionMode={selectionMode}
         />
       ) : null}
 
-      {activeArea === "paused" ? (
+      {activeArea === "on hold" ? (
         <MediaHoldDroppedSection
           displayPreferences={displayPreferences}
           emptyLabel="No paused entries yet."
           entries={pausedEntries}
           onOpenEntry={onOpenEntry}
-          onToggleSelection={onToggleSelection}
-          selectedEntryIds={selectedEntryIds}
-          selectionMode={selectionMode}
         />
       ) : null}
 
@@ -117,9 +102,6 @@ export function MediaDiaryActiveAreaPanel({
           emptyLabel="No dropped entries yet."
           entries={droppedEntries}
           onOpenEntry={onOpenEntry}
-          onToggleSelection={onToggleSelection}
-          selectedEntryIds={selectedEntryIds}
-          selectionMode={selectionMode}
         />
       ) : null}
     </Animated.View>

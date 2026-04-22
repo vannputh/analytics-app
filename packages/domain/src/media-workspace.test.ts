@@ -25,7 +25,7 @@ function createMediaEntry(
     title: `Entry ${id}`,
     created_at: "2026-01-01T00:00:00.000Z",
     updated_at: "2026-01-01T00:00:00.000Z",
-    status: "Watching",
+    status: "watching",
     medium: "Movie",
     type: "Movie",
     ...overrides,
@@ -46,7 +46,7 @@ describe("media-workspace helpers", () => {
     })
 
     assert.equal(draft.title, "Interstellar")
-    assert.equal(draft.status, "Finished")
+    assert.equal(draft.status, "watched")
     assert.equal(draft.episodes, 1)
     assert.equal(draft.episodes_watched, 1)
     assert.equal(draft.time_taken, "4 days")
@@ -58,7 +58,7 @@ describe("media-workspace helpers", () => {
     assert.deepEqual(
       buildInitialEpisodeHistory({
         title: "Watching show",
-        status: "Watching",
+        status: "watching",
         episodes: 8,
         start_date: "2026-01-02",
       }),
@@ -72,7 +72,7 @@ describe("media-workspace helpers", () => {
     assert.deepEqual(
       buildInitialEpisodeHistory({
         title: "Finished show",
-        status: "Finished",
+        status: "watched",
         episodes: 3,
         finish_date: "2026-01-10",
       }),
@@ -158,26 +158,26 @@ describe("media-workspace helpers", () => {
 
   it("builds restart patches and extracts unique field options", () => {
     assert.deepEqual(
-      buildRestartEntryPatch({ status: "Dropped", start_date: null }, "2026-02-01"),
+      buildRestartEntryPatch({ status: "dropped", start_date: null }, "2026-02-01"),
       {
-        status: "Watching",
+        status: "watching",
         finish_date: null,
         start_date: "2026-02-01",
       },
     )
-    assert.equal(buildRestartEntryPatch({ status: "Finished", start_date: null }), null)
+    assert.equal(buildRestartEntryPatch({ status: "watched", start_date: null }), null)
 
     const options = extractMediaFieldOptions([
       createMediaEntry("1", {
         type: "Animation",
-        status: "Watching",
+        status: "watching",
         medium: "TV Show",
         platform: "Netflix",
         language: ["Japanese"],
       }),
       createMediaEntry("2", {
         type: "Documentary",
-        status: "Finished",
+        status: "watched",
         medium: "Movie",
         platform: "Mubi",
         language: ["English"],
@@ -185,7 +185,7 @@ describe("media-workspace helpers", () => {
     ])
 
     assert.deepEqual(options.types, ["Animation", "Documentary"])
-    assert.deepEqual(options.statuses, ["Finished", "Watching"])
+    assert.deepEqual(options.statuses, ["watched", "watching"])
     assert.equal(options.mediums.includes("Movie"), true)
     assert.equal(options.mediums.includes("TV Show"), true)
     assert.deepEqual(options.platforms, ["Mubi", "Netflix"])

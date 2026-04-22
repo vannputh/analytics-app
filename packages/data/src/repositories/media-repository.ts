@@ -63,7 +63,7 @@ export function createMediaRepository(client: AnalyticsSupabaseClient) {
       const { data, error } = await client
         .from("media_entries")
         .select("*")
-        .eq("status", "Watching")
+        .eq("status", "watching")
         .order("last_watched_at", { ascending: false })
         .order("updated_at", { ascending: false })
 

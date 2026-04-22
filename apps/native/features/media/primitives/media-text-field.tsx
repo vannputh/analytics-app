@@ -1,3 +1,4 @@
+import { forwardRef } from "react"
 import { PlatformColor, TextInput, type TextInputProps } from "react-native"
 
 import {
@@ -7,14 +8,18 @@ import {
   MEDIA_PRIMARY_TINT,
 } from "@/features/media/media-ui"
 
-export function MediaTextField({
-  multiline,
-  style,
-  ...props
-}: TextInputProps) {
+export const MediaTextField = forwardRef<TextInput, TextInputProps>(function MediaTextField(
+  {
+    multiline,
+    style,
+    ...props
+  },
+  ref,
+) {
   return (
     <TextInput
       {...props}
+      ref={ref}
       autoCorrect={false}
       multiline={multiline}
       placeholderTextColor={PlatformColor("secondaryLabel") as unknown as string}
@@ -34,4 +39,4 @@ export function MediaTextField({
       ]}
     />
   )
-}
+})

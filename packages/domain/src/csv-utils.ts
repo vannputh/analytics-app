@@ -244,11 +244,11 @@ function sanitizeMedium(value: string): string {
 function sanitizeStatus(value: string): string {
   const normalized = value.toLowerCase().trim()
 
-  if (normalized.includes('progress') || normalized === 'watching' || normalized === 'reading') return 'Watching'
-  if (normalized.includes('finish') || normalized === 'complete' || normalized === 'done') return 'Finished'
-  if (normalized.includes('hold') || normalized === 'paused') return 'On Hold'
-  if (normalized.includes('drop') || normalized === 'abandoned') return 'Dropped'
-  if (normalized.includes('plan') || normalized.includes('watch') && normalized.includes('plan')) return 'Plan to Watch'
+  if (normalized.includes('progress') || normalized === 'watching' || normalized === 'reading') return 'watching'
+  if (normalized.includes('finish') || normalized === 'complete' || normalized === 'done') return 'watched'
+  if (normalized.includes('hold') || normalized === 'on hold') return 'on hold'
+  if (normalized.includes('drop') || normalized === 'abandoned') return 'dropped'
+  if (normalized.includes('plan') || normalized.includes('watch') && normalized.includes('plan')) return 'planned'
 
   return value.trim()
 }

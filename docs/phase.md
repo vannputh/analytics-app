@@ -16,13 +16,14 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 ## Where We Are Now
 
 - `Phase 0` is complete.
-- Active work is currently in `Phase 2`, `Phase 3`, `Phase 4`, and `Phase 5`.
+- Active work is currently in `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, and `Phase 6`.
 - Current repo reality:
   - migration ledger and agent rules have been rewritten for Expo-only delivery
   - shared `packages/domain`, `packages/data`, and `packages/hooks` now exist
   - shared media and food analytics calculators now live in `packages/domain`, with web analytics screens reduced toward thin route wrappers under `features/analytics`
   - Expo native shell now owns the startup, login, request-access, and profile/logout auth flow
   - the native media tab now ships the full diary workspace with native detail, add/edit, batch, and watch-this flows
+  - the native insights tab now ships a first media analytics slice with session-local filters, KPI cards, monthly bar sections, and ranked native breakdowns backed by shared analytics math
   - native UI polish should keep shipped surfaces monochrome unless a feature specifically needs color or the user asks for it
   - Expo API routes now cover `check-user`, `metadata`, `metadata/search`, `omdb`, `place-search`, `place-details`, `clean-data`, and `execute-actions`
 
@@ -121,6 +122,19 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
   - item photo flows
   - crop/manual image workflows
 
+### Phase 6 started
+
+- The native insights tab now renders a media analytics dashboard instead of the earlier Phase 6 placeholder.
+- Current shipped native media analytics scope covers:
+  - session-local analytics filters with native date rows and drill-in group selectors
+  - KPI cards for spend, watch time, days watched, item count, ratings, and metadata diversity
+  - native monthly bar sections for watch time, spending, and completions
+  - ranked native breakdown sections for genre, language, platform, and status
+- Deferred within Phase 6:
+  - food analytics native UI
+  - AI query and action flows
+  - any remaining chart polish or parity work beyond the first media analytics slice
+
 ## Deletion Policy
 
 - Legacy Next.js files are **not** reserved for a single final cleanup phase.
@@ -137,7 +151,7 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | 3 | Port backend to Expo API routes and direct Supabase repositories | In progress | Cloudflare Worker compatibility, service-role paths, upload redesign | No shipped native feature depends on Next backend |
 | 4 | Port media workspace | In progress | Final device QA and any post-parity polish | Media parity shipped for end users |
 | 5 | Port food workspace | In progress | Place enrichment, image upload, and crop flows still need native-safe replacements | Food parity shipped for end users |
-| 6 | Port analytics and AI | Planned | Native charting and AI route parity | Analytics numbers and AI flows match legacy behavior |
+| 6 | Port analytics and AI | In progress | Food analytics and AI parity, plus native charting polish beyond the first media slice | Analytics numbers and AI flows match legacy behavior |
 | 7 | Port admin/public surfaces and remove remaining legacy Next.js surfaces | Planned | Final leftovers after earlier phased cleanup | No Next runtime, routes, or server actions remain |
 
 ## Route Migration Ledger
@@ -149,10 +163,10 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | `/` | Public landing page | Removed from web flow | 2 / 7 | In progress | Legacy web landing was removed; web root is now a minimal Expo migration notice |
 | `/login` | Login and access request | Native screen | 2 | In progress | Expo now owns the auth entry flow; the legacy web login page was removed |
 | `/media` | Media diary | Native screen | 4 | In progress | Native media workspace is live; the legacy Next route is now a migration notice |
-| `/media/analytics` | Media analytics | Native screen | 6 | Planned | Same metrics, native charts |
+| `/media/analytics` | Media analytics | Native screen | 6 | In progress | Native insights now ship the active media analytics dashboard; the legacy Next route is now a migration notice |
 | `/movies` | Duplicate media diary route | Deleted | 4 | Completed | Route file removed; `next.config.ts` now owns the compatibility redirect to `/media` |
 | `/movies/analytics` | Duplicate media analytics route | Deleted | 6 | Completed | Route file removed; `next.config.ts` now owns the compatibility redirect to `/media/analytics` |
-| `/food` | Food diary | Native screen | 5 | In progress | Native calendar, detail, duplicate/delete, and add/edit flows now ship; Google enrichment and image workflows remain pending |
+| `/food` | Food diary | Native screen | 5 | In progress | Native calendar, detail, duplicate/delete, and add/edit flows now ship; the legacy Next route is now a migration notice while `/food/analytics` remains web-only |
 | `/food/analytics` | Food analytics | Native screen | 6 | Planned | Same KPIs and drill-downs |
 | `/admin` | Admin shell | Native screen | 7 | Planned | Delete legacy admin shell once native admin parity exists |
 | `/admin/users` | User management | Native screen | 7 | Planned | Likely behind Expo API routes |
@@ -167,10 +181,10 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | `/api/execute-actions` | Execute AI-driven CRUD | Expo API route | 6 | In progress | Token-authenticated Expo handler added for media CRUD |
 | `/api/metadata` | Metadata fetch and merge | Expo API route | 3 | In progress | Expo route scaffold added |
 | `/api/metadata/search` | Search autocomplete | Expo API route | 3 | In progress | Expo route scaffold added |
-| `/api/omdb` | OMDB proxy | Expo API route | 3 | In progress | Expo route scaffold added |
+| `/api/omdb` | OMDB proxy | Expo API route | 3 | Completed | Next mirror deleted; Expo route remains the supported implementation |
 | `/api/maps/place-search` | Google place search | Expo API route | 3 | In progress | Expo route scaffold added |
 | `/api/maps/place-details` | Google place detail/autofill | Expo API route | 3 | In progress | Expo route scaffold added |
-| `/api/clean-data` | AI CSV cleaning | Expo API route | 6 | In progress | Expo route scaffold added |
+| `/api/clean-data` | AI CSV cleaning | Expo API route | 6 | In progress | Next mirror deleted; Expo route remains while native UI is still pending |
 | `/api/upload` | File upload proxy | Direct Supabase / signed upload | 3 | Planned | Delete legacy route in Phase 3 once native upload path is verified |
 | `/auth/callback` | Web auth callback | Deleted | 2 | Completed | Removed with the OTP-only Expo auth cutover |
 | `proxy.ts` | Web route protection | Deleted | 2 | Completed | Removed with the Expo-only auth cutover |
@@ -245,24 +259,24 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 
 | Feature | Current Source | Target Destination | Target Phase | Status | Parity Notes |
 | --- | --- | --- | --- | --- | --- |
-| KPI: total spent | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Number parity required |
-| KPI: hours watched | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| KPI: days of life spent | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| KPI: items finished | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| KPI: average rating | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| KPI: top genre | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| KPI: top language | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| KPI: unique genres | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| KPI: unique languages | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
-| KPI: platform count | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | Planned | Same formulas |
+| KPI: total spent | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: hours watched | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: days of life spent | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: items finished | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: average rating | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: top genre | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: top language | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: unique genres | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: unique languages | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
+| KPI: platform count | `useMediaMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights tab now ships this KPI with shared math |
 | Filter-aware analytics calculations | filter logic + metrics hooks | Shared domain/hooks | 1 / 6 | In progress | Shared filter logic plus media/food analytics calculators now live in `packages/domain`; hooks are thin wrappers |
-| Spending by month chart | charts | Native chart renderer | 6 | Planned | |
-| Watch time by month chart | charts | Native chart renderer | 6 | Planned | |
-| Completed items by month chart | charts | Native chart renderer | 6 | Planned | |
-| Genre breakdown chart | charts | Native chart renderer | 6 | Planned | |
-| Language breakdown chart | charts | Native chart renderer | 6 | Planned | |
-| Platform breakdown chart | charts | Native chart renderer | 6 | Planned | |
-| Status breakdown chart | charts | Native chart renderer | 6 | Planned | |
+| Spending by month chart | charts | Native chart renderer | 6 | In progress | Native insights tab now ships a lightweight monthly bar section |
+| Watch time by month chart | charts | Native chart renderer | 6 | In progress | Native insights tab now ships a lightweight monthly bar section |
+| Completed items by month chart | charts | Native chart renderer | 6 | In progress | Native insights tab now ships a lightweight monthly bar section |
+| Genre breakdown chart | charts | Native chart renderer | 6 | In progress | Native insights tab now ships a ranked native breakdown section |
+| Language breakdown chart | charts | Native chart renderer | 6 | In progress | Native insights tab now ships a ranked native breakdown section |
+| Platform breakdown chart | charts | Native chart renderer | 6 | In progress | Native insights tab now ships a ranked native breakdown section |
+| Status breakdown chart | charts | Native chart renderer | 6 | In progress | Native insights tab now ships a ranked native breakdown section |
 
 ### Food and drinks workspace
 
@@ -401,7 +415,7 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | Feature | Current Source | Target Destination | Target Phase | Status | Parity Notes |
 | --- | --- | --- | --- | --- | --- |
 | CSV import UI for pasted/file import | import components | Native import flow | 6 | Planned | Currently not live-routed |
-| AI-powered CSV cleaning route | `/api/clean-data` | Expo API route | 6 | In progress | Expo route exists; native UI still planned |
+| AI-powered CSV cleaning route | `/api/clean-data` | Expo API route | 6 | In progress | Expo route exists, the Next mirror was deleted, and native UI is still planned |
 | Batch upload and CSV parsing utilities | csv utilities | Shared domain/data modules | 1 / 6 | In progress | CSV parsing and sanitation utilities are now in `packages/domain` |
 | Unrouted import route gap | inventory note | Native import flow or explicit deletion | 6 | Planned | Must decide after parity work |
 | Book constants still present though books excluded | shared constants | Deleted or normalized shared model | 4 / 7 | Planned | Prefer deleting alongside media cleanup if safe |
@@ -411,17 +425,18 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 
 | Legacy Surface | Planned Cleanup Trigger | Current Status | Notes |
 | --- | --- | --- | --- |
-| `proxy.ts` | Native auth/session gating fully replaces legacy protection | Not removed | Delete in Phase 2, not later |
-| `app/auth/callback/route.ts` | Native deep-link auth is the only auth return path | Not removed | Delete in Phase 2, not later |
+| `app/media/analytics/page.tsx` | Native insights media analytics ships in Expo | Reduced | Replaced with a native migration notice |
+| `app/food/page.tsx` | Native food diary ships in Expo | Reduced | Replaced with a native migration notice while `/food/analytics` remains a temporary web holdout |
 | `app/api/upload/route.ts` | Native direct upload or signed upload is verified | Not removed | Delete in Phase 3 |
 | `app/api/auth/check-user/route.ts` | Expo check-user route is the only live path | Removed | Deleted with the Expo-only auth cutover |
-| `app/api/metadata/route.ts` | Expo metadata route is verified against current behavior | Not removed | Delete in Phase 3 |
-| `app/api/metadata/search/route.ts` | Expo metadata search route is verified | Not removed | Delete in Phase 3 |
-| `app/api/omdb/route.ts` | Expo OMDB route is verified | Not removed | Delete in Phase 3 |
-| `app/api/maps/place-search/route.ts` | Expo place-search route is verified | Not removed | Delete in Phase 3 |
-| `app/api/maps/place-details/route.ts` | Expo place-details route is verified | Not removed | Delete in Phase 3 |
-| `app/api/clean-data/route.ts` | Expo clean-data route is verified | Not removed | Delete in Phase 6 if UI remains blocked, otherwise earlier |
-| `app/api/execute-actions/route.ts` | Expo execute-actions route is verified for shipped action paths | Not removed | Delete in the same phase action execution ships |
+| `app/api/metadata/route.ts` | Expo metadata route is verified against current behavior | Not removed | Retained because the remaining Next AI/media edit flows still depend on it |
+| `app/api/metadata/search/route.ts` | Expo metadata search route is verified | Not removed | Retained because the remaining Next AI/media edit flows still depend on it |
+| `app/api/omdb/route.ts` | Expo OMDB route is verified | Removed | Deleted after confirming no retained web surface called the direct OMDB mirror |
+| `app/api/maps/place-search/route.ts` | Expo place-search route is verified | Not removed | Retained because `/food/analytics` still uses `FoodAddDialog` autocomplete |
+| `app/api/maps/place-details/route.ts` | Expo place-details route is verified | Not removed | Retained because `/food/analytics` still uses `FoodAddDialog` autofill |
+| `app/api/clean-data/route.ts` | Expo clean-data route is verified | Removed | Deleted after confirming no retained web surface called the Next mirror |
+| `app/api/execute-actions/route.ts` | Expo execute-actions route is verified for shipped action paths | Not removed | Retained because the remaining Next AI dialog still posts to it |
+| `app/api/ai-query/route.ts` | Native AI query UI is not shipped yet | Not removed | Retain until the Next AI dialog and route are removed together |
 | `app/login/page.tsx` | Expo-only auth is the supported entry path | Removed | Deleted with the web auth cutover |
 | `app/auth/callback/route.ts` | OTP-only Expo auth is the shipped sign-in path | Removed | Deleted with the web auth cutover |
 | `proxy.ts` | Native gating fully replaces legacy page protection | Removed | Deleted with the web auth cutover |
@@ -430,4 +445,4 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | `/movies` route pair | Media and analytics parity are verified | Removed | Route files were deleted; only `next.config.ts` redirects remain for compatibility |
 | Tracked build/debug artifacts (`apps/native/dist`, package-local `node_modules`, logs, depcheck outputs) | Hygiene sweep | Removed | Generated and diagnostic files were deleted and `.gitignore` now blocks them from returning |
 | Next server actions in `lib/actions.ts`, `lib/food-actions.ts`, `lib/admin-actions.ts` | Shared repositories and Expo API replacements are adopted per feature | Not removed | Delete incrementally, feature by feature |
-| Remaining Next app shell | Public/admin parity shipped in Expo | Not removed | This is the true final cleanup bucket |
+| Remaining Next app shell | Food analytics, admin, AI, and upload holdouts are removed or ported | Not removed | The true final cleanup bucket is now `/food/analytics`, admin routes, `app/api/ai-query/route.ts`, `app/api/upload/route.ts`, and the feature-specific server actions they keep alive |

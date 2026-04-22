@@ -2,8 +2,8 @@ import type { MediaEntry } from "./database.types"
 import type { FilterState } from "./filter-types"
 import { applyFilters } from "./filter-types"
 
-const WATCHING_STATUSES = new Set(["Watching", "Currently Watching"])
-const FINISHED_STATUS = "Finished"
+const WATCHING_STATUSES = new Set(["watching", "watching"])
+const FINISHED_STATUS = "watched"
 
 export type MediaSearchScope = "filtered" | "all"
 export type MediaEntrySearchMatchKind = "title-prefix" | "title-substring" | "secondary-field"

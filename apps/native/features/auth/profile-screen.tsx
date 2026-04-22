@@ -1,55 +1,41 @@
-import { Alert, Pressable, ScrollView, Text, View } from "react-native"
+import { Alert, PlatformColor, Text, View } from "react-native"
 
 import * as Haptics from "expo-haptics"
-import { Image } from "expo-image"
 
 import { useAuth } from "@/components/auth-provider"
+import { ProfileActionsSection } from "@/features/auth/profile-actions-section"
+import { ProfileListRow } from "@/features/auth/profile-list-row"
+import { ProfileOverviewCard } from "@/features/auth/profile-overview-card"
+import { MediaScreenScrollView } from "@/features/media/primitives/media-screen-scroll-view"
+import { MediaSurface } from "@/features/media/media-surface"
 
-function InfoRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: string
-  label: string
-  value: string
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingVertical: 12,
-      }}
-    >
-      <View
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 14,
-          borderCurve: "continuous",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "#E2E8F0",
-        }}
-      >
-        <Image source={icon} style={{ width: 18, height: 18, tintColor: "#0F172A" }} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text selectable style={{ fontSize: 13, fontWeight: "600", color: "#64748B", textTransform: "uppercase" }}>
-          {label}
-        </Text>
-        <Text selectable style={{ fontSize: 16, lineHeight: 22, color: "#0F172A" }}>
-          {value}
-        </Text>
-      </View>
-    </View>
-  )
+function formatLabel(value: string | null | undefined, fallback: string) {
+  if (!value) {
+    return fallback
+  }
+
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+function getAccountDetail(status: string | null | undefined) {
+  switch (status) {
+    case "approved":
+      return "Your account is approved and ready across the native workspace."
+    case "pending":
+      return "Your access request is still pending review."
+    case "rejected":
+      return "This account no longer has access. Contact the admin team if that looks wrong."
+    default:
+      return "Your session is active on this device."
+  }
 }
 
 export function NativeProfileScreen() {
   const { profile, signOut, user } = useAuth()
+  const email = user?.email ?? profile?.email ?? "Unknown"
+  const statusLabel = formatLabel(profile?.status, "Unknown")
+  const roleLabel = profile?.is_admin ? "Admin" : "Member"
+  const accountDetail = getAccountDetail(profile?.status)
 
   async function handleSignOut() {
     try {
@@ -61,76 +47,35 @@ export function NativeProfileScreen() {
   }
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: "#F8FAFC" }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: 20, gap: 20 }}
-    >
-      <View
-        style={{
-          gap: 12,
-          padding: 22,
-          borderRadius: 28,
-          borderCurve: "continuous",
-          backgroundColor: "#0F172A",
-        }}
-      >
-        <View
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 22,
-            borderCurve: "continuous",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "rgba(255,255,255,0.12)",
-          }}
-        >
-          <Image source="sf:person.crop.circle.fill" style={{ width: 30, height: 30, tintColor: "#FFFFFF" }} />
-        </View>
-        <View style={{ gap: 4 }}>
-          <Text selectable style={{ fontSize: 12, fontWeight: "700", letterSpacing: 1, color: "#93C5FD", textTransform: "uppercase" }}>
+    <MediaScreenScrollView style={{ backgroundColor: PlatformColor("systemGroupedBackground") }}>
+      <ProfileOverviewCard detail={accountDetail} email={email} statusLabel={statusLabel} />
+
+      <MediaSurface style={{ gap: 2 }}>
+        <View style={{ gap: 4, paddingBottom: 2 }}>
+          <Text selectable style={{ fontSize: 13, fontWeight: "700", color: PlatformColor("secondaryLabel") }}>
             Account
           </Text>
-          <Text selectable style={{ fontSize: 28, fontWeight: "700", color: "#FFFFFF" }}>
-            Signed in on this device
-          </Text>
-          <Text selectable style={{ fontSize: 15, lineHeight: 22, color: "#CBD5E1" }}>
-            Expo is now the primary auth entry. Your account state and sign-out action live here.
+          <Text selectable style={{ fontSize: 14, lineHeight: 20, color: PlatformColor("secondaryLabel") }}>
+            Identity and access details for the account currently signed in on this device.
           </Text>
         </View>
-      </View>
 
-      <View
-        style={{
-          gap: 4,
-          padding: 18,
-          borderRadius: 24,
-          borderCurve: "continuous",
-          backgroundColor: "#FFFFFF",
-          boxShadow: "0 12px 30px rgba(15, 23, 42, 0.08)",
-        }}
-      >
-        <InfoRow icon="sf:envelope.fill" label="Email" value={user?.email ?? profile?.email ?? "Unknown"} />
-        <InfoRow icon="sf:checkmark.seal.fill" label="Status" value={profile?.status ?? "Unknown"} />
-        <InfoRow icon="sf:person.badge.shield.checkmark.fill" label="Role" value={profile?.is_admin ? "Admin" : "Member"} />
-      </View>
+        <ProfileListRow icon="envelope.fill" label="Email" value={email} />
+        <ProfileListRow icon="checkmark.seal.fill" label="Status" value={statusLabel} />
+        <ProfileListRow
+          icon="person.badge.shield.checkmark.fill"
+          isLast
+          label="Role"
+          value={roleLabel}
+        />
+      </MediaSurface>
 
-      <Pressable
-        onPress={handleSignOut}
-        style={{
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 22,
-          borderCurve: "continuous",
-          paddingVertical: 18,
-          backgroundColor: "#DC2626",
+      <ProfileActionsSection
+        detail="Signing out only removes this local session. Your account access and diary data stay the same."
+        onSignOut={() => {
+          void handleSignOut()
         }}
-      >
-        <Text selectable style={{ fontSize: 16, fontWeight: "700", color: "#FFFFFF" }}>
-          Sign Out
-        </Text>
-      </Pressable>
-    </ScrollView>
+      />
+    </MediaScreenScrollView>
   )
 }

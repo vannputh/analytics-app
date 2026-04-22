@@ -10,19 +10,11 @@ export function MediaWatchedSection({
   displayPreferences,
   entries,
   onOpenEntry,
-  onToggleSelection,
-  selectionMode,
-  selectedEntryIds,
 }: {
   displayPreferences: MediaDisplayPreferences
   entries: MediaEntry[]
   onOpenEntry(entryId: string): void
-  onToggleSelection(entryId: string): void
-  selectionMode: boolean
-  selectedEntryIds: string[]
 }) {
-  const selectedIds = new Set(selectedEntryIds)
-
   return (
     <View style={{ gap: 12 }}>
       {entries.length > 0 ? (
@@ -32,9 +24,6 @@ export function MediaWatchedSection({
             displayPreferences={displayPreferences}
             entry={entry}
             onPress={() => onOpenEntry(entry.id)}
-            onToggleSelection={() => onToggleSelection(entry.id)}
-            selected={selectedIds.has(entry.id)}
-            selectionMode={selectionMode}
           />
         ))
       ) : (

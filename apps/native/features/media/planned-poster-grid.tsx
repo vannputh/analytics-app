@@ -5,36 +5,12 @@ import { Image } from "expo-image"
 import { getPlaceholderPoster, type MediaEntry } from "@analytics/domain"
 
 import { AdaptiveGlass } from "@/components/adaptive-glass"
-import { Symbol } from "@/components/symbol"
 import {
   MEDIA_CARD_BORDER,
   MEDIA_CARD_RADIUS,
-  MEDIA_CARD_SELECTED_BORDER,
-  MEDIA_CARD_SELECTED_SHADOW,
   MEDIA_CARD_SHADOW,
-  MEDIA_PRIMARY_TINT,
   MEDIA_SOFT_TINT,
 } from "@/features/media/media-ui"
-
-function SelectionBadge({ selected }: { selected: boolean }) {
-  return (
-    <View
-      style={{
-        width: 24,
-        height: 24,
-        borderRadius: 999,
-        borderCurve: "continuous",
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: selected ? 0 : 1.5,
-        borderColor: selected ? MEDIA_PRIMARY_TINT : "rgba(255,255,255,0.34)",
-        backgroundColor: selected ? MEDIA_PRIMARY_TINT : "rgba(255,255,255,0.12)",
-      }}
-    >
-      {selected ? <Symbol name="checkmark" size={12} tintColor="#FFFFFF" weight="semibold" /> : null}
-    </View>
-  )
-}
 
 function GlassChip({ label }: { label: string }) {
   return (
@@ -64,25 +40,18 @@ function PlannedPosterCard({
   cardWidth,
   entry,
   onPress,
-  onToggleSelection,
-  selected,
-  selectionMode,
 }: {
   cardHeight: number
   cardWidth: number
   entry: MediaEntry
   onPress(): void
-  onToggleSelection(): void
-  selected: boolean
-  selectionMode: boolean
 }) {
   const typeLabel = entry.type || "Media"
 
   return (
     <Pressable
       accessibilityRole="button"
-      onLongPress={onToggleSelection}
-      onPress={selectionMode ? onToggleSelection : onPress}
+      onPress={onPress}
       style={{
         width: cardWidth,
         height: cardHeight,
@@ -90,8 +59,8 @@ function PlannedPosterCard({
         borderCurve: "continuous",
         overflow: "hidden",
         borderWidth: 1,
-        borderColor: selected ? MEDIA_CARD_SELECTED_BORDER : MEDIA_CARD_BORDER,
-        boxShadow: selected ? MEDIA_CARD_SELECTED_SHADOW : MEDIA_CARD_SHADOW,
+        borderColor: MEDIA_CARD_BORDER,
+        boxShadow: MEDIA_CARD_SHADOW,
         backgroundColor: "transparent",
       }}
     >
@@ -125,7 +94,6 @@ function PlannedPosterCard({
         }}
       >
         <GlassChip label={typeLabel} />
-        {selectionMode || selected ? <SelectionBadge selected={selected} /> : null}
       </View>
 
       <View
@@ -172,15 +140,9 @@ function PlannedPosterCard({
 export function PlannedPosterGrid({
   entries,
   onOpenEntry,
-  onToggleSelection,
-  selectedEntryIds,
-  selectionMode,
 }: {
   entries: MediaEntry[]
   onOpenEntry(entryId: string): void
-  onToggleSelection(entryId: string): void
-  selectedEntryIds: string[]
-  selectionMode: boolean
 }) {
   const { width } = useWindowDimensions()
   const columns = width >= 820 ? 3 : 2
@@ -188,7 +150,6 @@ export function PlannedPosterGrid({
   const availableWidth = Math.max(0, width - 36)
   const cardWidth = Math.floor((availableWidth - gap * (columns - 1)) / columns)
   const cardHeight = Math.max(238, Math.round(cardWidth * 1.52))
-  const selectedIds = new Set(selectedEntryIds)
 
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
@@ -199,9 +160,6 @@ export function PlannedPosterGrid({
           cardWidth={cardWidth}
           entry={entry}
           onPress={() => onOpenEntry(entry.id)}
-          onToggleSelection={() => onToggleSelection(entry.id)}
-          selected={selectedIds.has(entry.id)}
-          selectionMode={selectionMode}
         />
       ))}
     </View>

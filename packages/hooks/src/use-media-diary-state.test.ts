@@ -26,21 +26,21 @@ describe("deriveMediaDiaryState", () => {
   it("uses all entries for filter options while filtering watched entries", () => {
     const entries = [
       createMediaEntry("watching-1", {
-        status: "Watching",
+        status: "watching",
         title: "Orbit",
         platform: "Netflix",
         genre: ["Sci-Fi"],
         language: ["English"],
       }),
       createMediaEntry("planned-1", {
-        status: "Planned",
+        status: "planned",
         title: "Queued Horror",
         platform: "Hulu",
         genre: ["Horror"],
         language: ["Japanese"],
       }),
       createMediaEntry("finished-1", {
-        status: "Finished",
+        status: "watched",
         title: "Moonrise",
         platform: "Disney+",
         genre: ["Drama"],
@@ -48,7 +48,7 @@ describe("deriveMediaDiaryState", () => {
         finish_date: "2026-01-10",
       }),
       createMediaEntry("finished-2", {
-        status: "Finished",
+        status: "watched",
         title: "Sunset Laughs",
         platform: "Max",
         genre: ["Comedy"],
@@ -76,7 +76,7 @@ describe("deriveMediaDiaryState", () => {
   it("applies filters only to watched entries and leaves planned entries in diary sections", () => {
     const entries = [
       createMediaEntry("finished-drama", {
-        status: "Finished",
+        status: "watched",
         title: "Moonrise",
         platform: "Disney+",
         genre: ["Drama"],
@@ -84,7 +84,7 @@ describe("deriveMediaDiaryState", () => {
         finish_date: "2026-01-10",
       }),
       createMediaEntry("finished-comedy", {
-        status: "Finished",
+        status: "watched",
         title: "Moonbeam",
         platform: "Max",
         genre: ["Comedy"],
@@ -92,7 +92,7 @@ describe("deriveMediaDiaryState", () => {
         finish_date: "2026-01-09",
       }),
       createMediaEntry("planned-match", {
-        status: "Plan to Watch",
+        status: "planned",
         title: "Moon Queue",
         platform: "Hulu",
         genre: ["Drama"],
@@ -114,12 +114,12 @@ describe("deriveMediaDiaryState", () => {
   it("returns all watched entries when filters are blank", () => {
     const entries = [
       createMediaEntry("finished-1", {
-        status: "Finished",
+        status: "watched",
         title: "Moonrise",
         finish_date: "2026-01-10",
       }),
       createMediaEntry("finished-2", {
-        status: "Finished",
+        status: "watched",
         title: "Sunset Laughs",
         finish_date: "2026-01-11",
       }),

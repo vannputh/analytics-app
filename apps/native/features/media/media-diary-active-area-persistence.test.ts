@@ -11,7 +11,7 @@ import {
 describe("media diary active area persistence", () => {
   it("normalizes the restored persisted area", () => {
     assert.equal(resolvePersistedMediaDiaryArea("backlog"), "planned")
-    assert.equal(resolvePersistedMediaDiaryArea("holdAndDropped"), "paused")
+    assert.equal(resolvePersistedMediaDiaryArea("holdAndDropped"), "on hold")
     assert.equal(resolvePersistedMediaDiaryArea(null), "watched")
   })
 

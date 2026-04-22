@@ -10,7 +10,7 @@ function createMediaEntry(id: string, overrides: Partial<MediaEntry> = {}): Medi
     title: `Entry ${id}`,
     created_at: "2026-01-01T00:00:00.000Z",
     updated_at: "2026-01-01T00:00:00.000Z",
-    status: "Finished",
+    status: "watched",
     medium: "Movie",
     type: "Movie",
     ...overrides,

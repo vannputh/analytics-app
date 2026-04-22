@@ -11,18 +11,12 @@ export function MediaBacklogSection({
   displayPreferences,
   holdAndDroppedEntries,
   onOpenEntry,
-  onToggleSelection,
   plannedEntries,
-  selectedEntryIds,
-  selectionMode,
 }: {
   displayPreferences: MediaDisplayPreferences
   holdAndDroppedEntries: MediaEntry[]
   onOpenEntry(entryId: string): void
-  onToggleSelection(entryId: string): void
   plannedEntries: MediaEntry[]
-  selectedEntryIds: string[]
-  selectionMode: boolean
 }) {
   const hasPlanned = plannedEntries.length > 0
   const hasPaused = holdAndDroppedEntries.length > 0
@@ -42,13 +36,7 @@ export function MediaBacklogSection({
       {hasPlanned ? (
         <View style={{ gap: 10 }}>
           <MediaPill label="Up Next" muted />
-          <MediaPlannedSection
-            entries={plannedEntries}
-            onOpenEntry={onOpenEntry}
-            onToggleSelection={onToggleSelection}
-            selectedEntryIds={selectedEntryIds}
-            selectionMode={selectionMode}
-          />
+          <MediaPlannedSection entries={plannedEntries} onOpenEntry={onOpenEntry} />
         </View>
       ) : null}
 
@@ -59,9 +47,6 @@ export function MediaBacklogSection({
             displayPreferences={displayPreferences}
             entries={holdAndDroppedEntries}
             onOpenEntry={onOpenEntry}
-            onToggleSelection={onToggleSelection}
-            selectedEntryIds={selectedEntryIds}
-            selectionMode={selectionMode}
           />
         </View>
       ) : null}

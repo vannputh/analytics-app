@@ -1,15 +1,8 @@
-import { StyleSheet, Text, View } from "react-native"
+import { PlatformColor, StyleSheet, Text, View } from "react-native"
 
 import type { MediaMetadata, MediaMetadataOverrideField } from "@analytics/domain"
 
 import { MediaButton } from "@/features/media/media-button"
-
-const C = {
-  surface: "#1C1C1E",
-  border: "rgba(255,255,255,0.12)",
-  label: "#A1A1AA",
-  text: "#FFFFFF",
-}
 
 function formatMetadataValue(value: unknown) {
   if (Array.isArray(value)) {
@@ -21,6 +14,12 @@ function formatMetadataValue(value: unknown) {
   }
 
   return String(value)
+}
+
+function formatFieldLabel(field: string) {
+  return field
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
 export function MediaMetadataReview({
@@ -49,16 +48,16 @@ export function MediaMetadataReview({
         padding: 18,
         borderRadius: 20,
         borderCurve: "continuous",
-        backgroundColor: C.surface,
+        backgroundColor: PlatformColor("secondarySystemGroupedBackground"),
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: C.border,
+        borderColor: PlatformColor("separator"),
       }}
     >
       <View style={{ gap: 4 }}>
-        <Text selectable style={{ fontSize: 17, fontWeight: "600", color: C.text }}>
+        <Text selectable style={{ fontSize: 17, fontWeight: "600", color: PlatformColor("label") }}>
           Review metadata changes
         </Text>
-        <Text selectable style={{ fontSize: 15, lineHeight: 22, color: C.label }}>
+        <Text selectable style={{ fontSize: 15, lineHeight: 22, color: PlatformColor("secondaryLabel") }}>
           Select the fetched fields you want to overwrite.
         </Text>
       </View>
@@ -72,10 +71,9 @@ export function MediaMetadataReview({
               key={field}
               align="leading"
               detail={formatMetadataValue(pendingMetadata[field])}
-              label={field.replace(/_/g, " ")}
+              label={formatFieldLabel(field)}
               onPress={() => onToggleField(field)}
               selected={active}
-              tone="dark"
               variant="chip"
             />
           )
@@ -83,8 +81,8 @@ export function MediaMetadataReview({
       </View>
 
       <View style={{ flexDirection: "row", gap: 12 }}>
-        <MediaButton label="Discard" onPress={onDiscard} style={{ flex: 1 }} tone="dark" variant="secondary" />
-        <MediaButton label="Apply" onPress={onApply} style={{ flex: 1 }} tone="dark" variant="primary" />
+        <MediaButton label="Discard" onPress={onDiscard} style={{ flex: 1 }} variant="secondary" />
+        <MediaButton label="Apply" onPress={onApply} style={{ flex: 1 }} variant="primary" />
       </View>
     </View>
   )

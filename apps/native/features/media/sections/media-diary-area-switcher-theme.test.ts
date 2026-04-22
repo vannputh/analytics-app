@@ -22,11 +22,11 @@ describe("media diary area switcher theme", () => {
         selected: segment.selected,
       })),
       [
-        { icon: "play.circle.fill", label: "Watching", selected: false },
+        { icon: "play.circle.fill", label: "watching", selected: false },
         { icon: "checkmark.circle", label: "Watched", selected: true },
         { icon: "tray.full", label: "Queue", selected: false },
         { icon: "pause.circle.fill", label: "Paused", selected: false },
-        { icon: "xmark.circle.fill", label: "Dropped", selected: false },
+        { icon: "xmark.circle.fill", label: "dropped", selected: false },
       ],
     )
   })

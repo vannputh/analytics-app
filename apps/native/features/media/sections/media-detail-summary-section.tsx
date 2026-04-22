@@ -1,14 +1,9 @@
-import { Text, View } from "react-native"
+import { PlatformColor, Text, View } from "react-native"
 
 import { formatDate, type MediaEntry } from "@analytics/domain"
 
 import { MediaDetailSurface } from "@/features/media/components/media-detail-surface"
 import type { MediaDisplayPreferences } from "@/features/media/media-types"
-
-const C = {
-  label: "#A1A1AA",
-  text: "#FFFFFF",
-}
 
 function SummaryRow({ label, value }: { label: string; value: string | null }) {
   if (!value) {
@@ -17,10 +12,10 @@ function SummaryRow({ label, value }: { label: string; value: string | null }) {
 
   return (
     <View style={{ gap: 2 }}>
-      <Text selectable style={{ fontSize: 12, fontWeight: "600", color: C.label, letterSpacing: 0.2 }}>
+      <Text selectable style={{ fontSize: 12, fontWeight: "600", color: PlatformColor("secondaryLabel"), letterSpacing: 0.2 }}>
         {label}
       </Text>
-      <Text selectable style={{ fontSize: 15, lineHeight: 22, color: C.text }}>
+      <Text selectable style={{ fontSize: 15, lineHeight: 22, color: PlatformColor("label") }}>
         {value}
       </Text>
     </View>
@@ -38,14 +33,14 @@ export function MediaDetailSummarySection({
 }) {
   return (
     <MediaDetailSurface>
-      <Text selectable style={{ fontSize: 17, fontWeight: "600", color: C.text }}>
+      <Text selectable style={{ fontSize: 17, fontWeight: "600", color: PlatformColor("label") }}>
         Summary
       </Text>
       <SummaryRow label="Status" value={entry.status} />
       {displayPreferences.showDates ? (
         <>
           <SummaryRow label="Started" value={entry.start_date ? formatDate(entry.start_date) : null} />
-          <SummaryRow label="Finished" value={entry.finish_date ? formatDate(entry.finish_date) : null} />
+          <SummaryRow label="watched" value={entry.finish_date ? formatDate(entry.finish_date) : null} />
           <SummaryRow label="Last watched" value={entry.last_watched_at ? formatDate(entry.last_watched_at) : null} />
         </>
       ) : null}

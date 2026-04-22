@@ -5,15 +5,11 @@ import { Image } from "expo-image"
 import { formatDate, getPlaceholderPoster, getTimeTaken, type MediaEntry } from "@analytics/domain"
 
 import { AdaptiveGlass } from "@/components/adaptive-glass"
-import { Symbol } from "@/components/symbol"
 import type { MediaDisplayPreferences } from "@/features/media/media-types"
 import {
   MEDIA_CARD_BORDER,
   MEDIA_CARD_RADIUS,
-  MEDIA_CARD_SELECTED_BORDER,
-  MEDIA_CARD_SELECTED_SHADOW,
   MEDIA_CARD_SHADOW,
-  MEDIA_PRIMARY_TINT,
   MEDIA_SOFT_TINT,
 } from "@/features/media/media-ui"
 
@@ -22,11 +18,11 @@ const CARD_HEIGHT = 190
 const GLASS_LEFT = 118
 
 function renderMetaLabel(entry: MediaEntry) {
-  if (entry.status === "Finished") {
+  if (entry.status === "watched") {
     return `Finished ${formatDate(entry.finish_date)}`
   }
 
-  if (entry.status === "Watching" || entry.status === "Currently Watching") {
+  if (entry.status === "watching" || entry.status === "watching") {
     return entry.last_watched_at ? `Last watched ${formatDate(entry.last_watched_at)}` : "In progress"
   }
 
@@ -59,40 +55,14 @@ function StatusChip({ label }: { label: string }) {
   )
 }
 
-function SelectionBadge({ selected }: { selected: boolean }) {
-  return (
-    <View
-      style={{
-        width: 24,
-        height: 24,
-        borderRadius: 999,
-        borderCurve: "continuous",
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: selected ? 0 : 1.5,
-        borderColor: selected ? MEDIA_PRIMARY_TINT : "rgba(255,255,255,0.34)",
-        backgroundColor: selected ? MEDIA_PRIMARY_TINT : "rgba(255,255,255,0.12)",
-      }}
-    >
-      {selected ? <Symbol name="checkmark" size={12} tintColor="#FFFFFF" weight="semibold" /> : null}
-    </View>
-  )
-}
-
 export function MediaEntryCard({
   displayPreferences,
   entry,
   onPress,
-  onToggleSelection,
-  selected = false,
-  selectionMode = false,
 }: {
   displayPreferences: MediaDisplayPreferences
   entry: MediaEntry
   onPress(): void
-  onToggleSelection(): void
-  selected?: boolean
-  selectionMode?: boolean
 }) {
   const timeTaken = getTimeTaken(entry.time_taken, entry.start_date, entry.finish_date)
 
@@ -107,16 +77,15 @@ export function MediaEntryCard({
   return (
     <Pressable
       accessibilityRole="button"
-      onLongPress={onToggleSelection}
-      onPress={selectionMode ? onToggleSelection : onPress}
+      onPress={onPress}
       style={{
         height: CARD_HEIGHT,
         borderRadius: MEDIA_CARD_RADIUS,
         borderCurve: "continuous",
         overflow: "hidden",
         borderWidth: 1,
-        borderColor: selected ? MEDIA_CARD_SELECTED_BORDER : MEDIA_CARD_BORDER,
-        boxShadow: selected ? MEDIA_CARD_SELECTED_SHADOW : MEDIA_CARD_SHADOW,
+        borderColor: MEDIA_CARD_BORDER,
+        boxShadow: MEDIA_CARD_SHADOW,
       }}
     >
       {/* Poster fills entire card background — bleeds behind the glass panel */}
@@ -185,12 +154,6 @@ export function MediaEntryCard({
         ) : null}
       </AdaptiveGlass>
 
-      {/* Selection badge */}
-      {selectionMode || selected ? (
-        <View pointerEvents="none" style={{ position: "absolute", top: 12, right: 12 }}>
-          <SelectionBadge selected={selected} />
-        </View>
-      ) : null}
     </Pressable>
   )
 }
