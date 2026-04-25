@@ -1,9 +1,6 @@
 import { createClient } from "@supabase/supabase-js"
 
-import type { Database } from "@analytics/domain"
-
-const AUTH_USERS_PAGE_SIZE = 200
-const MAX_AUTH_USERS_PAGES = 100
+import type { Database, UserProfile } from "@analytics/domain"
 
 export interface CheckUserApprovalInput {
   email: string
@@ -17,18 +14,11 @@ export interface CheckUserApprovalResult {
   status?: string
 }
 
-interface AuthUserSummary {
-  email?: string | null
-  id: string
-}
+type UserApprovalProfile = Pick<UserProfile, "status">
 
-interface AuthUserPage {
-  users: AuthUserSummary[]
-}
-
-interface AuthUserLister {
-  (params?: { page?: number; perPage?: number }): Promise<{
-    data: AuthUserPage
+interface UserApprovalProfileLookup {
+  (normalizedEmail: string): Promise<{
+    data: UserApprovalProfile | null
     error: { message: string } | null
   }>
 }
@@ -37,31 +27,29 @@ function normalizeEmail(email: string) {
   return email.toLowerCase().trim()
 }
 
-export async function findAuthUserByEmail(listUsers: AuthUserLister, email: string) {
-  const normalizedEmail = normalizeEmail(email)
-
-  for (let page = 1; page <= MAX_AUTH_USERS_PAGES; page += 1) {
-    const { data, error } = await listUsers({
-      page,
-      perPage: AUTH_USERS_PAGE_SIZE,
-    })
-
-    if (error) {
-      throw new Error(error.message)
-    }
-
-    const authUser = data.users.find((user) => normalizeEmail(user.email ?? "") === normalizedEmail)
-
-    if (authUser) {
-      return authUser
-    }
-
-    if (data.users.length < AUTH_USERS_PAGE_SIZE) {
-      return null
-    }
+export function resolveApprovalResult(profile: UserApprovalProfile | null): CheckUserApprovalResult {
+  if (!profile) {
+    return { exists: false }
   }
 
-  throw new Error("Auth user lookup exceeded the pagination limit.")
+  return {
+    exists: true,
+    approved: profile.status === "approved",
+    status: profile.status,
+  }
+}
+
+export async function findUserApprovalProfileByEmail(
+  lookupProfile: UserApprovalProfileLookup,
+  email: string,
+) {
+  const { data: profile, error } = await lookupProfile(normalizeEmail(email))
+
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  return profile
 }
 
 export async function checkUserApprovalByEmail({
@@ -76,29 +64,15 @@ export async function checkUserApprovalByEmail({
     },
   })
 
-  const authUser = await findAuthUserByEmail(admin.auth.admin.listUsers.bind(admin.auth.admin), email)
-
-  if (!authUser) {
-    return { exists: false }
-  }
-
-  const { data: profile, error: profileError } = await admin
-    .from("user_profiles")
-    .select("status")
-    .eq("user_id", authUser.id)
-    .single()
-
-  if (profileError) {
-    return {
-      exists: true,
-      approved: false,
-      status: "unknown",
-    }
-  }
-
-  return {
-    exists: true,
-    approved: profile?.status === "approved",
-    status: profile?.status,
-  }
+  const profile = await findUserApprovalProfileByEmail(
+    async (normalizedEmail) => {
+      return await admin
+        .from("user_profiles")
+        .select("status")
+        .eq("email", normalizedEmail)
+        .maybeSingle()
+    },
+    email,
+  )
+  return resolveApprovalResult(profile)
 }

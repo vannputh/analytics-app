@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import {
+  DEFAULT_PRODUCTION_API_BASE_URL,
   isLocalDevelopmentHostname,
   resolveApiBaseUrl,
-  shouldPreferExpoDevServerBaseUrl,
 } from "@/lib/api-base-url"
 
 describe("api base url resolution", () => {
@@ -15,7 +15,7 @@ describe("api base url resolution", () => {
     assert.equal(isLocalDevelopmentHostname("api.example.com"), false)
   })
 
-  it("falls back to the Expo dev server when no configured API base exists in dev", () => {
+  it("falls back to the production API when no configured API base exists in dev", () => {
     assert.equal(
       resolveApiBaseUrl({
         browserBaseUrl: null,
@@ -23,19 +23,11 @@ describe("api base url resolution", () => {
         expoDevServerBaseUrl: "http://192.168.1.10:8081",
         isDev: true,
       }),
-      "http://192.168.1.10:8081",
+      DEFAULT_PRODUCTION_API_BASE_URL,
     )
   })
 
   it("keeps an explicit local configured API base in dev", () => {
-    assert.equal(
-      shouldPreferExpoDevServerBaseUrl({
-        configuredApiBaseUrl: "http://192.168.1.55:8081",
-        expoDevServerBaseUrl: "http://192.168.1.10:8081",
-        isDev: true,
-      }),
-      false,
-    )
     assert.equal(
       resolveApiBaseUrl({
         browserBaseUrl: null,
@@ -49,14 +41,6 @@ describe("api base url resolution", () => {
 
   it("keeps an explicit remote API base in dev when it looks intentional", () => {
     assert.equal(
-      shouldPreferExpoDevServerBaseUrl({
-        configuredApiBaseUrl: "https://api.example.com",
-        expoDevServerBaseUrl: "http://192.168.1.10:8081",
-        isDev: true,
-      }),
-      false,
-    )
-    assert.equal(
       resolveApiBaseUrl({
         browserBaseUrl: null,
         configuredApiBaseUrl: "https://api.example.com",
@@ -67,15 +51,7 @@ describe("api base url resolution", () => {
     )
   })
 
-  it("prefers the Expo dev server over an obviously wrong Supabase host in dev", () => {
-    assert.equal(
-      shouldPreferExpoDevServerBaseUrl({
-        configuredApiBaseUrl: "https://project.supabase.co",
-        expoDevServerBaseUrl: "http://192.168.1.10:8081",
-        isDev: true,
-      }),
-      true,
-    )
+  it("falls back to production over an obviously wrong Supabase host in dev", () => {
     assert.equal(
       resolveApiBaseUrl({
         browserBaseUrl: null,
@@ -83,7 +59,7 @@ describe("api base url resolution", () => {
         expoDevServerBaseUrl: "http://192.168.1.10:8081",
         isDev: true,
       }),
-      "http://192.168.1.10:8081",
+      DEFAULT_PRODUCTION_API_BASE_URL,
     )
   })
 

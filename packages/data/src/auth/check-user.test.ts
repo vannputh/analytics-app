@@ -1,36 +1,58 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { findAuthUserByEmail } from "./check-user"
+import { findUserApprovalProfileByEmail, resolveApprovalResult } from "./check-user"
 
-describe("findAuthUserByEmail", () => {
-  it("finds existing users across paginated auth admin results", async () => {
-    const listUsersCalls: number[] = []
+describe("resolveApprovalResult", () => {
+  it("returns missing when no approval profile exists", () => {
+    assert.deepEqual(resolveApprovalResult(null), { exists: false })
+  })
 
-    const result = await findAuthUserByEmail(async (params) => {
-      listUsersCalls.push(params?.page ?? 0)
+  it("marks approved profiles as approved", () => {
+    assert.deepEqual(resolveApprovalResult({ status: "approved" }), {
+      exists: true,
+      approved: true,
+      status: "approved",
+    })
+  })
 
-      if (params?.page === 1) {
+  it("marks pending profiles as existing but not approved", () => {
+    assert.deepEqual(resolveApprovalResult({ status: "pending" }), {
+      exists: true,
+      approved: false,
+      status: "pending",
+    })
+  })
+})
+
+describe("findUserApprovalProfileByEmail", () => {
+  it("looks up approval state by normalized profile email", async () => {
+    const calls: string[] = []
+    const result = await findUserApprovalProfileByEmail(
+      async (normalizedEmail) => {
+        calls.push(normalizedEmail)
         return {
-          data: {
-            users: Array.from({ length: 200 }, (_, index) => ({
-              email: `user-${index}@example.com`,
-              id: `user-${index}`,
-            })),
-          },
+          data: { status: "approved" },
           error: null,
         }
-      }
+      },
+      "  Member@Example.com ",
+    )
 
-      return {
-        data: {
-          users: [{ email: "member@example.com", id: "approved-user" }],
-        },
-        error: null,
-      }
-    }, "member@example.com")
+    assert.deepEqual(result, { status: "approved" })
+    assert.deepEqual(calls, ["member@example.com"])
+  })
 
-    assert.deepEqual(result, { email: "member@example.com", id: "approved-user" })
-    assert.deepEqual(listUsersCalls, [1, 2])
+  it("surfaces profile lookup errors", async () => {
+    await assert.rejects(
+      () =>
+        findUserApprovalProfileByEmail(async () => {
+          return {
+            data: null,
+            error: { message: "profile lookup failed" },
+          }
+        }, "member@example.com"),
+      /profile lookup failed/,
+    )
   })
 })

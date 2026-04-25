@@ -10,6 +10,8 @@ function safeParseUrl(rawUrl: string | null | undefined) {
   }
 }
 
+export const DEFAULT_PRODUCTION_API_BASE_URL = "https://analytics-native.expo.app"
+
 export function normalizeBaseUrl(rawBaseUrl: string) {
   return rawBaseUrl.endsWith("/") ? rawBaseUrl.slice(0, -1) : rawBaseUrl
 }
@@ -36,35 +38,9 @@ export function isLocalDevelopmentHostname(hostname: string) {
   )
 }
 
-export function shouldPreferExpoDevServerBaseUrl({
-  configuredApiBaseUrl,
-  expoDevServerBaseUrl,
-  isDev,
-}: {
-  configuredApiBaseUrl: string | null
-  expoDevServerBaseUrl: string | null
-  isDev: boolean
-}) {
-  if (!isDev || !expoDevServerBaseUrl) {
-    return false
-  }
-
-  if (!configuredApiBaseUrl) {
-    return true
-  }
-
-  if (configuredApiBaseUrl.includes("supabase.co")) {
-    return true
-  }
-
-  return false
-}
-
 export function resolveApiBaseUrl({
   browserBaseUrl,
   configuredApiBaseUrl,
-  expoDevServerBaseUrl,
-  isDev,
 }: {
   browserBaseUrl: string | null
   configuredApiBaseUrl: string | null
@@ -78,24 +54,12 @@ export function resolveApiBaseUrl({
     return ""
   }
 
-  if (
-    shouldPreferExpoDevServerBaseUrl({
-      configuredApiBaseUrl,
-      expoDevServerBaseUrl,
-      isDev,
-    })
-  ) {
-    return expoDevServerBaseUrl ? normalizeBaseUrl(expoDevServerBaseUrl) : null
+  if (!configuredApiBaseUrl) {
+    return DEFAULT_PRODUCTION_API_BASE_URL
   }
 
-  if (!configuredApiBaseUrl) {
-    if (expoDevServerBaseUrl) {
-      return normalizeBaseUrl(expoDevServerBaseUrl)
-    }
-  }
-
-  if (!configuredApiBaseUrl) {
-    return null
+  if (configuredApiBaseUrl.includes("supabase.co")) {
+    return DEFAULT_PRODUCTION_API_BASE_URL
   }
 
   return normalizeBaseUrl(configuredApiBaseUrl)
