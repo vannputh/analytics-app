@@ -2,7 +2,6 @@ import type { MediaEntrySearchResult } from "@analytics/domain"
 
 import {
   createMediaSearchListItemFromEntryResult,
-  createMediaSearchListItemFromMetadataResult,
 } from "@/features/media/media-search-list-item"
 import type { MediaSearchListItem, MetadataSearchResult } from "@/features/media/media-types"
 
@@ -20,12 +19,11 @@ export interface MediaSearchPresentationState {
   summary: string
 }
 
-export function shouldFetchMediaSearchFallback(normalizedQuery: string, localResultCount: number) {
-  return normalizedQuery.length >= 2 && localResultCount === 0
+export function shouldFetchMediaSearchFallback(_normalizedQuery: string, _localResultCount: number) {
+  return false
 }
 
 export function deriveMediaSearchPresentationState({
-  fallback,
   localResults,
   normalizedQuery,
 }: {
@@ -53,53 +51,11 @@ export function deriveMediaSearchPresentationState({
     }
   }
 
-  const shouldFetchFallbackResults = shouldFetchMediaSearchFallback(normalizedQuery, localResults.length)
-
-  if (!shouldFetchFallbackResults) {
-    return {
-      emptyDetail: null,
-      emptyTitle: `No results for "${normalizedQuery}"`,
-      items: [],
-      shouldFetchFallback: false,
-      summary: `No results for "${normalizedQuery}"`,
-    }
-  }
-
-  if (fallback.loading) {
-    return {
-      emptyDetail: "Looking for external matches.",
-      emptyTitle: `Searching API for "${normalizedQuery}"`,
-      items: [],
-      shouldFetchFallback: true,
-      summary: `No diary matches. Searching API for "${normalizedQuery}".`,
-    }
-  }
-
-  if (fallback.results.length > 0) {
-    return {
-      emptyDetail: null,
-      emptyTitle: `No results for "${normalizedQuery}"`,
-      items: fallback.results.map(createMediaSearchListItemFromMetadataResult),
-      shouldFetchFallback: true,
-      summary: `No diary matches. Showing API results for "${normalizedQuery}".`,
-    }
-  }
-
-  if (fallback.error) {
-    return {
-      emptyDetail: fallback.error,
-      emptyTitle: `No diary matches for "${normalizedQuery}"`,
-      items: [],
-      shouldFetchFallback: true,
-      summary: "No diary matches. API fallback unavailable.",
-    }
-  }
-
   return {
     emptyDetail: "Try a different title.",
-    emptyTitle: `No diary or API results for "${normalizedQuery}"`,
+    emptyTitle: `No results for "${normalizedQuery}"`,
     items: [],
-    shouldFetchFallback: true,
-    summary: `No diary or API results for "${normalizedQuery}".`,
+    shouldFetchFallback: false,
+    summary: `No results for "${normalizedQuery}"`,
   }
 }

@@ -45,8 +45,8 @@ describe("media diary area switcher theme", () => {
   it("uses the monochrome switcher treatment", () => {
     assert.equal(MEDIA_DIARY_AREA_SWITCHER_SELECTED_BACKGROUND, "#111111")
     assert.equal(MEDIA_DIARY_AREA_SWITCHER_SELECTED_TEXT, "#FFFFFF")
-    assert.equal(MEDIA_DIARY_AREA_SWITCHER_UNSELECTED_BACKGROUND, "#FFFFFF")
-    assert.equal(MEDIA_DIARY_AREA_SWITCHER_UNSELECTED_BORDER, "rgba(17, 17, 17, 0.08)")
+    assert.equal(MEDIA_DIARY_AREA_SWITCHER_UNSELECTED_BACKGROUND, "rgba(255, 255, 255, 0.9)")
+    assert.equal(MEDIA_DIARY_AREA_SWITCHER_UNSELECTED_BORDER, "rgba(17, 17, 17, 0.04)")
     assert.equal(MEDIA_DIARY_AREA_SWITCHER_UNSELECTED_TEXT, "#111111")
     assert.equal(MEDIA_DIARY_AREA_SWITCHER_PRESSED_OVERLAY, "rgba(17, 17, 17, 0.06)")
   })

@@ -29,8 +29,8 @@ interface SearchResult {
 
 async function searchTMDBMulti(query: string, apiKey: string): Promise<SearchResult[]> {
   try {
-    const url = `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&query=${encodeURIComponent(query)}&page=1`;
-    const response = await fetch(url);
+    const url = `https://api.themoviedb.org/3/search/multi?query=${encodeURIComponent(query)}&page=1`;
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
     
     if (!response.ok) return [];
     

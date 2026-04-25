@@ -28,9 +28,9 @@ describe("native media diary state", () => {
   it("keeps diary state focused on sections and watched filtering instead of search state", () => {
     const result = deriveMediaDiaryState(
       [
-        createMediaEntry("watching", { status: "watching", title: "Orbit" }),
+        createMediaEntry("watching", { status: "Watching", title: "Orbit" }),
         createMediaEntry("finished", {
-          status: "watched",
+          status: "Finished",
           title: "Moonrise",
           genre: ["Drama"],
           finish_date: "2026-01-10",
@@ -56,18 +56,18 @@ describe("native media diary state", () => {
   it("restores a valid saved active area", () => {
     assert.equal(normalizeMediaDiaryArea("backlog"), "planned")
     assert.equal(normalizeMediaDiaryArea("planned"), "planned")
-    assert.equal(normalizeMediaDiaryArea("holdAndDropped"), "on hold")
+    assert.equal(normalizeMediaDiaryArea("holdAndDropped"), "paused")
     assert.equal(normalizeMediaDiaryArea("dropped"), "dropped")
   })
 
   it("derives selected-area context metadata for queue, paused, and dropped areas", () => {
     const result = deriveMediaDiaryState(
       [
-        createMediaEntry("watching", { status: "watching", title: "Orbit" }),
-        createMediaEntry("finished", { status: "watched", title: "Moonrise" }),
-        createMediaEntry("planned", { status: "planned", title: "Queue" }),
-        createMediaEntry("on hold", { status: "on hold", title: "Paused" }),
-        createMediaEntry("dropped", { status: "dropped", title: "Archive" }),
+        createMediaEntry("watching", { status: "Watching", title: "Orbit" }),
+        createMediaEntry("finished", { status: "Finished", title: "Moonrise" }),
+        createMediaEntry("planned", { status: "Planned", title: "Queue" }),
+        createMediaEntry("on-hold", { status: "On Hold", title: "Paused" }),
+        createMediaEntry("dropped", { status: "Dropped", title: "Archive" }),
       ],
       defaultFilterState,
     )
@@ -75,7 +75,7 @@ describe("native media diary state", () => {
     const watching = getMediaDiaryAreaContext("watching", result.diaryEntries, result.watchedEntries)
     const watched = getMediaDiaryAreaContext("watched", result.diaryEntries, result.watchedEntries)
     const planned = getMediaDiaryAreaContext("planned", result.diaryEntries, result.watchedEntries)
-    const paused = getMediaDiaryAreaContext("on hold", result.diaryEntries, result.watchedEntries)
+    const paused = getMediaDiaryAreaContext("paused", result.diaryEntries, result.watchedEntries)
     const dropped = getMediaDiaryAreaContext("dropped", result.diaryEntries, result.watchedEntries)
 
     assert.equal(watching.count, 1)

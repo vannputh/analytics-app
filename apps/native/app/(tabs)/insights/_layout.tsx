@@ -21,8 +21,14 @@ export default function InsightsLayout() {
         <Stack.Screen
           name="filters"
           options={{
-            headerShown: false,
             presentation: "formSheet",
+            title: "Filters",
+          }}
+        />
+        <Stack.Screen
+          name="filters/[group]"
+          options={{
+            title: "Options",
           }}
         />
       </Stack>
@@ -38,7 +44,7 @@ function InsightsFilterButton() {
       accessibilityLabel="Open analytics filters"
       accessibilityRole="button"
       hitSlop={10}
-      onPress={() => router.push("./filters")}
+      onPress={() => router.push("/insights/filters")}
       style={{
         width: 36,
         height: 36,

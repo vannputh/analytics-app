@@ -180,7 +180,7 @@ export function MediaDetailScreen({ entryId }: { entryId: string }) {
         timeTaken={timeTaken}
       />
 
-      {currentEntry.status === "watching" || currentEntry.status === "watching" ? (
+      {currentEntry.status === "Watching" || currentEntry.status === "Currently Watching" ? (
         <MediaDetailQuickActionsSection
           onDecrement={() => {
             void updateWatchingProgress(currentEntry.id, "decrement")

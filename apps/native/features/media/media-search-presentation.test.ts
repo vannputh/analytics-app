@@ -43,7 +43,7 @@ function createLocalResult(result: Partial<MediaEntrySearchResult> = {}): MediaE
 }
 
 describe("native media search presentation", () => {
-  it("keeps local diary results as the primary presentation and suppresses fallback", () => {
+  it("keeps local diary results as the primary presentation", () => {
     const state = deriveMediaSearchPresentationState({
       fallback: createFallbackState(),
       localResults: [createLocalResult()],
@@ -56,34 +56,22 @@ describe("native media search presentation", () => {
     assert.equal(state.items[0]?.primaryLabel, "watching")
   })
 
-  it("requests API fallback when there are no local matches for a two-character query", () => {
+  it("never requests API fallback regardless of query length or local result count", () => {
     assert.equal(shouldFetchMediaSearchFallback("a", 0), false)
-    assert.equal(shouldFetchMediaSearchFallback("al", 0), true)
-    assert.equal(shouldFetchMediaSearchFallback("alien", 1), false)
+    assert.equal(shouldFetchMediaSearchFallback("al", 0), false)
+    assert.equal(shouldFetchMediaSearchFallback("alien", 0), false)
   })
 
-  it("shows labeled external results when the fallback API finds matches", () => {
+  it("shows a db-only empty state when no local matches found", () => {
     const state = deriveMediaSearchPresentationState({
-      fallback: createFallbackState({
-        results: [
-          {
-            id: "tmdb_movie_1",
-            media_type: "movie",
-            poster_url: null,
-            source: "tmdb",
-            title: "Alien",
-            year: "1979",
-          },
-        ],
-      }),
+      fallback: createFallbackState(),
       localResults: [],
       normalizedQuery: "alien",
     })
 
-    assert.equal(state.summary, 'No diary matches. Showing API results for "alien".')
-    assert.equal(state.items[0]?.kind, "external")
-    assert.equal(state.items[0]?.primaryLabel, "API result")
-    assert.equal(state.items[0]?.detailLabel, "From TMDB")
+    assert.equal(state.shouldFetchFallback, false)
+    assert.equal(state.emptyTitle, `No results for "alien"`)
+    assert.deepEqual(state.items, [])
   })
 
   it("clears back to the default empty search state when the query is removed", () => {

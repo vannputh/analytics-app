@@ -18,11 +18,11 @@ const CARD_HEIGHT = 190
 const GLASS_LEFT = 118
 
 function renderMetaLabel(entry: MediaEntry) {
-  if (entry.status === "watched") {
+  if (entry.status === "Finished") {
     return `Finished ${formatDate(entry.finish_date)}`
   }
 
-  if (entry.status === "watching" || entry.status === "watching") {
+  if (entry.status === "Watching" || entry.status === "Currently Watching") {
     return entry.last_watched_at ? `Last watched ${formatDate(entry.last_watched_at)}` : "In progress"
   }
 

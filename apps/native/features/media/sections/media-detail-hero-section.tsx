@@ -77,7 +77,7 @@ export function MediaDetailHeroSection({
       <View style={{ flexDirection: "row", gap: 12 }}>
         <MediaButton label="Edit" onPress={onEdit} style={{ flex: 1 }} variant="primary" />
 
-        {entry.status === "dropped" || entry.status === "on hold" ? (
+        {entry.status === "Dropped" || entry.status === "On Hold" ? (
           <MediaButton label="Restart" onPress={onRestart} style={{ flex: 1 }} variant="secondary" />
         ) : null}
       </View>

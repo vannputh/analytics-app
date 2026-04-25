@@ -59,11 +59,11 @@ const MEDIA_DIARY_AREA_PRESENTATIONS: Record<MediaDiaryArea, MediaDiaryAreaPrese
 }
 
 function getPausedEntries(entries: MediaEntry[]) {
-  return entries.filter((entry) => entry.status === "on hold")
+  return entries.filter((entry) => entry.status === "On Hold")
 }
 
 function getDroppedEntries(entries: MediaEntry[]) {
-  return entries.filter((entry) => entry.status === "dropped")
+  return entries.filter((entry) => entry.status === "Dropped")
 }
 
 export function deriveMediaDiaryState(
@@ -87,7 +87,7 @@ export function normalizeMediaDiaryArea(value: unknown): MediaDiaryArea {
   }
 
   if (value === "holdAndDropped") {
-    return "on hold"
+    return "paused"
   }
 
   if (typeof value === "string" && MEDIA_DIARY_AREAS.includes(value as MediaDiaryArea)) {
@@ -126,7 +126,7 @@ export function getMediaDiaryAreaContext(
         count: diaryEntries.planned.length,
         ...presentation,
       }
-    case "on hold":
+    case "paused":
       return {
         count: pausedEntries.length,
         ...presentation,

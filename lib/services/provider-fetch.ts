@@ -68,9 +68,11 @@ export function isProviderFetchError(error: unknown): error is ProviderFetchErro
 export async function fetchProviderJson<T>(
   url: string,
   {
+    headers,
     operation,
     provider,
   }: {
+    headers?: Record<string, string>
     operation: string
     provider: MetadataProvider
   },
@@ -78,7 +80,7 @@ export async function fetchProviderJson<T>(
   let response: Response
 
   try {
-    response = await fetch(url)
+    response = await fetch(url, headers ? { headers } : undefined)
   } catch (error) {
     throw new ProviderFetchError({
       details: error instanceof Error ? error.message : null,

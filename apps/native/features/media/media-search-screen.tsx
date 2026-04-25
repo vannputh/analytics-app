@@ -1,7 +1,8 @@
-import { startTransition, useDeferredValue, useEffect, useMemo, useState } from "react"
+import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { FlatList, Platform, PlatformColor, Text, View } from "react-native"
 
-import { router, Stack } from "expo-router"
+import { router, Stack, useFocusEffect } from "expo-router"
+import type { SearchBarCommands } from "react-native-screens"
 
 import { AdaptiveGlass } from "@/components/adaptive-glass"
 import { Symbol } from "@/components/symbol"
@@ -27,6 +28,17 @@ export function MediaSearchScreen() {
   })
   const deferredQuery = useDeferredValue(query)
   const usesHeaderSearch = Platform.OS === "ios"
+  const searchBarRef = useRef<SearchBarCommands>(null)
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!usesHeaderSearch) return
+      const timer = setTimeout(() => {
+        searchBarRef.current?.focus()
+      }, 50)
+      return () => clearTimeout(timer)
+    }, [usesHeaderSearch]),
+  )
 
   const searchState = useMemo(
     () => deriveMediaSearchState(allEntries, filters, deferredQuery, "all"),
@@ -130,9 +142,11 @@ export function MediaSearchScreen() {
     })
   }
 
+  const showResultsSummary = searchState.isActive && presentation.items.length > 0
+
   const listHeader = (
     <View style={{ gap: 14, paddingBottom: 12 }}>
-      {(!usesHeaderSearch || searchState.isActive) ? (
+      {(!usesHeaderSearch || showResultsSummary) ? (
         <MediaSurface glass>
           <View style={{ gap: 14 }}>
             {!usesHeaderSearch && (
@@ -168,7 +182,7 @@ export function MediaSearchScreen() {
               </AdaptiveGlass>
             )}
 
-            {searchState.isActive ? (
+            {showResultsSummary ? (
               <Text selectable style={{ fontSize: 13, color: PlatformColor("secondaryLabel") }}>
                 {presentation.summary}
               </Text>
@@ -220,6 +234,8 @@ export function MediaSearchScreen() {
         headerLargeTitle: usesHeaderSearch,
         headerSearchBarOptions: usesHeaderSearch
           ? {
+              ref: searchBarRef,
+              autoFocus: true,
               autoCapitalize: "none",
               cancelButtonText: "Cancel",
               hideWhenScrolling: false,

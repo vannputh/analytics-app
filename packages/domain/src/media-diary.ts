@@ -7,10 +7,10 @@ export interface MediaDiaryEntries {
   holdAndDropped: MediaEntry[]
 }
 
-const WATCHING_STATUSES = new Set(["watching", "watching"])
-const WATCHED_STATUS = "watched"
-const PLANNED_STATUSES = new Set(["planned", "planned"])
-const HOLD_AND_DROPPED_STATUSES = new Set(["on hold", "dropped"])
+const WATCHING_STATUSES = new Set(["Watching", "Currently Watching"])
+const WATCHED_STATUS = "Finished"
+const PLANNED_STATUSES = new Set(["Plan to Watch", "Planned"])
+const HOLD_AND_DROPPED_STATUSES = new Set(["On Hold", "Dropped"])
 
 function toTimestamp(value: string | null | undefined) {
   if (!value) {

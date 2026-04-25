@@ -71,8 +71,11 @@ export function resolveApiBaseUrl({
   expoDevServerBaseUrl: string | null
   isDev: boolean
 }) {
-  if (browserBaseUrl && configuredApiBaseUrl?.includes("supabase.co")) {
-    return normalizeBaseUrl(browserBaseUrl)
+  // In a browser the Expo API routes are always co-hosted with the page, so
+  // relative URLs (empty base) are both correct and immune to IP drift between
+  // dev server restarts or network changes.
+  if (browserBaseUrl) {
+    return ""
   }
 
   if (
@@ -86,10 +89,6 @@ export function resolveApiBaseUrl({
   }
 
   if (!configuredApiBaseUrl) {
-    if (browserBaseUrl) {
-      return normalizeBaseUrl(browserBaseUrl)
-    }
-
     if (expoDevServerBaseUrl) {
       return normalizeBaseUrl(expoDevServerBaseUrl)
     }

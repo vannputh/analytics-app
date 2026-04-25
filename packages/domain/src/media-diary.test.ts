@@ -23,34 +23,34 @@ function createMediaEntry(
 describe("partitionMediaDiaryEntries", () => {
   it("groups entries into diary sections and sorts watching and watched entries", () => {
     const entries = [
-      createMediaEntry("planned-1", { status: "planned", title: "Queued first" }),
+      createMediaEntry("planned-1", { status: "Planned", title: "Queued first" }),
       createMediaEntry("watching-older", {
-        status: "watching",
+        status: "Watching",
         title: "Watching older",
         last_watched_at: "2026-01-02T10:00:00.000Z",
         updated_at: "2026-01-02T11:00:00.000Z",
       }),
       createMediaEntry("finished-older", {
-        status: "watched",
+        status: "Finished",
         title: "Finished older",
         finish_date: "2026-01-03",
       }),
-      createMediaEntry("hold-1", { status: "on hold", title: "Paused first" }),
+      createMediaEntry("hold-1", { status: "On Hold", title: "Paused first" }),
       createMediaEntry("watching-newer", {
-        status: "watching",
+        status: "Watching",
         title: "Watching newer",
         last_watched_at: "2026-01-05T10:00:00.000Z",
         updated_at: "2026-01-05T10:30:00.000Z",
       }),
       createMediaEntry("finished-newer", {
-        status: "watched",
+        status: "Finished",
         title: "Finished newer",
         finish_date: "2026-01-08",
       }),
-      createMediaEntry("planned-2", { status: "planned", title: "Queued second" }),
-      createMediaEntry("dropped-1", { status: "dropped", title: "Dropped first" }),
+      createMediaEntry("planned-2", { status: "Planned", title: "Queued second" }),
+      createMediaEntry("dropped-1", { status: "Dropped", title: "Dropped first" }),
       createMediaEntry("watching-alias", {
-        status: "watching",
+        status: "Currently Watching",
         title: "Watching alias",
         last_watched_at: "2026-01-04T10:00:00.000Z",
         updated_at: "2026-01-04T12:00:00.000Z",

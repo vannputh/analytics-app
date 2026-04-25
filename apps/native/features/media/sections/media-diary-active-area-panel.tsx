@@ -26,8 +26,8 @@ export function MediaDiaryActiveAreaPanel({
   onOpenEntry(entryId: string): void
   watchedEntries: MediaEntry[]
 }) {
-  const pausedEntries = diaryEntries.holdAndDropped.filter((entry) => entry.status === "on hold")
-  const droppedEntries = diaryEntries.holdAndDropped.filter((entry) => entry.status === "dropped")
+  const pausedEntries = diaryEntries.holdAndDropped.filter((entry) => entry.status === "On Hold")
+  const droppedEntries = diaryEntries.holdAndDropped.filter((entry) => entry.status === "Dropped")
   const transitionValue = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
@@ -87,7 +87,7 @@ export function MediaDiaryActiveAreaPanel({
         />
       ) : null}
 
-      {activeArea === "on hold" ? (
+      {activeArea === "paused" ? (
         <MediaHoldDroppedSection
           displayPreferences={displayPreferences}
           emptyLabel="No paused entries yet."

@@ -72,7 +72,7 @@ export function MediaAnalyticsFilterScreen() {
               label={group.title}
               showBorder={index < MEDIA_ANALYTICS_FILTER_GROUPS.length - 1}
               summary={summary}
-              onPress={() => router.push(`./${group.key}` as `./${string}`)}
+              onPress={() => router.push(`/insights/filters/${group.key}` as `/insights/filters/${string}`)}
             />
           )
         })}

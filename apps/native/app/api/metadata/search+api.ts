@@ -31,8 +31,9 @@ interface SearchResult {
 }
 
 async function searchTMDBMulti(query: string, apiKey: string): Promise<SearchResult[]> {
-  const url = `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&query=${encodeURIComponent(query)}&page=1`
+  const url = `https://api.themoviedb.org/3/search/multi?query=${encodeURIComponent(query)}&page=1`
   const data = await fetchProviderJson<TMDBSearchResponse>(url, {
+    headers: { Authorization: `Bearer ${apiKey}` },
     operation: `searching metadata for "${query}"`,
     provider: "tmdb",
   })

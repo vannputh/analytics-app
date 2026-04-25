@@ -1,10 +1,10 @@
 import type { MediaEntryUpdate } from "@analytics/domain"
 
-export type MediaDiaryArea = "watching" | "watched" | "planned" | "on hold" | "dropped"
+export type MediaDiaryArea = "watching" | "watched" | "planned" | "paused" | "dropped"
 export type MetadataSearchSource = "tmdb" | "omdb"
 export type MediaSearchListItemKind = "local" | "external"
 
-export const MEDIA_DIARY_AREAS: MediaDiaryArea[] = ["watching", "watched", "planned", "on hold", "dropped"]
+export const MEDIA_DIARY_AREAS: MediaDiaryArea[] = ["watching", "watched", "planned", "paused", "dropped"]
 
 export interface MetadataSearchResult {
   id: string
