@@ -14,10 +14,10 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   icon: "./assets/icon.png",
   ios: {
-    bundleIdentifier: "dev.ctey.analytics",
+    bundleIdentifier: "studio.vannputhika.analytics",
   },
   android: {
-    package: "dev.ctey.analytics",
+    package: "studio.vannputhika.analytics",
     adaptiveIcon: {
       foregroundImage: "./assets/icon.png",
       backgroundColor: "#FFFFFF",

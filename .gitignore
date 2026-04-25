@@ -42,3 +42,7 @@ depcheck*.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# native prebuilds
+/apps/native/android
+/apps/native/ios
