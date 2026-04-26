@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { Text, View, useWindowDimensions } from "react-native"
+import { ScrollView, Text, View, useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 interface AuthScreenShellLayout {
@@ -37,20 +37,22 @@ export function AuthScreenShell({
   const cardPadding = dense ? 22 : compact ? 26 : 30
   const contentGap = dense ? 14 : compact ? 18 : 20
   const sectionGap = dense ? 12 : 14
+  const horizontalPadding = dense ? 20 : 24
   const restingCardMinHeight = Math.min(
     Math.max(
-      Math.round(availableHeight * (dense ? 0.42 : compact ? 0.46 : 0.5)),
-      dense ? 320 : 380,
+      Math.round(availableHeight * (dense ? 0.36 : compact ? 0.42 : 0.48)),
+      dense ? 260 : 340,
     ),
-    availableHeight - (dense ? 120 : 172),
+    Math.max(availableHeight - (dense ? 144 : 184), dense ? 260 : 340),
   )
-  const restingBrandTopOffset = Math.max(
-    dense ? 72 : compact ? 96 : 112,
-    Math.round(availableHeight * 0.14),
+  const restingBrandTopOffset = Math.min(
+    Math.max(Math.round(availableHeight * (dense ? 0.06 : compact ? 0.1 : 0.12)), dense ? 24 : compact ? 48 : 72),
+    dense ? 56 : compact ? 88 : 128,
   )
   const brandTopOffset = keyboardVisible ? (dense ? 12 : 18) : restingBrandTopOffset
   const brandPaddingTop = keyboardVisible ? (dense ? 6 : 10) : dense ? 18 : 24
-  const brandPaddingBottom = keyboardVisible ? (dense ? 10 : 14) : dense ? 24 : 34
+  const brandPaddingBottom = keyboardVisible ? (dense ? 10 : 14) : dense ? 18 : 34
+  const contentMinHeight = Math.max(height, availableHeight + insets.top + insets.bottom)
   const layout: AuthScreenShellLayout = {
     availableHeight,
     compact,
@@ -62,16 +64,23 @@ export function AuthScreenShell({
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
-      <View
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         style={{
           flex: 1,
+          backgroundColor: "#000000",
+        }}
+        contentContainerStyle={{
+          minHeight: contentMinHeight,
           paddingTop: insets.top + brandTopOffset,
-          paddingHorizontal: dense ? 20 : 24,
+          paddingHorizontal: horizontalPadding,
         }}
       >
         <View
           style={{
-            flex: 1,
+            flexGrow: 1,
             width: "100%",
             maxWidth: 420,
             alignSelf: "center",
@@ -99,10 +108,9 @@ export function AuthScreenShell({
             </Text>
           </View>
 
-          <View style={{ flex: 1, minHeight: 0, justifyContent: "flex-end" }}>
+          <View style={{ flexGrow: 1, justifyContent: "flex-end" }}>
             <View
               style={{
-                flex: keyboardVisible ? 1 : undefined,
                 minHeight: keyboardVisible ? undefined : restingCardMinHeight,
                 gap: contentGap,
                 paddingTop: keyboardVisible ? cardPadding - 2 : cardPadding,
@@ -142,11 +150,11 @@ export function AuthScreenShell({
                 </Text>
               </View>
 
-              <View style={{ flex: 1, minHeight: 0 }}>{children(layout)}</View>
+              <View style={{ flexGrow: 1 }}>{children(layout)}</View>
             </View>
           </View>
         </View>
-      </View>
+      </ScrollView>
     </View>
   )
 }

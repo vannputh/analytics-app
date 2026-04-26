@@ -29,8 +29,12 @@ export function ProfileOverviewCard({
           <Symbol name="person.crop.circle.fill" size={28} tintColor={PlatformColor("label")} />
         </View>
 
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text selectable style={{ fontSize: 22, fontWeight: "700", color: PlatformColor("label") }}>
+        <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+          <Text
+            selectable
+            numberOfLines={2}
+            style={{ fontSize: 22, fontWeight: "700", lineHeight: 27, color: PlatformColor("label") }}
+          >
             {email}
           </Text>
           <Text selectable style={{ fontSize: 14, color: PlatformColor("secondaryLabel") }}>

@@ -38,11 +38,11 @@ export function ProfileListRow({
         <Symbol name={icon} size={16} tintColor={PlatformColor("secondaryLabel")} />
       </View>
 
-      <View style={{ flex: 1, gap: 3 }}>
+      <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
         <Text selectable style={{ fontSize: 13, fontWeight: "600", color: PlatformColor("secondaryLabel") }}>
           {label}
         </Text>
-        <Text selectable style={{ fontSize: 16, lineHeight: 21, color: PlatformColor("label") }}>
+        <Text selectable numberOfLines={2} style={{ fontSize: 16, lineHeight: 21, color: PlatformColor("label") }}>
           {value}
         </Text>
       </View>

@@ -21,6 +21,8 @@ interface CheckUserResponse {
 }
 
 const AUTH_REQUEST_TIMEOUT_MS = 12000
+const APP_REVIEWER_EMAIL = "appreviewer@test.com"
+const APP_REVIEWER_CODE = "123456"
 
 interface AuthContextValue {
   authMessage: AuthStatusNotice | null
@@ -101,8 +103,20 @@ function getPendingSignupNotice(email: string): AuthStatusNotice {
   )
 }
 
+function getReviewerCodeNotice(email: string): AuthStatusNotice {
+  return createNotice(
+    "info",
+    "Reviewer code ready",
+    `Enter the App Review code for ${email} to sign in on this device.`,
+  )
+}
+
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase()
+}
+
+function isAppReviewerLogin(email: string, mode: AuthMode) {
+  return mode === "login" && normalizeEmail(email) === APP_REVIEWER_EMAIL
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -410,6 +424,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      if (isAppReviewerLogin(normalizedEmail, mode)) {
+        setActiveFlow({ email: normalizedEmail, mode })
+        setAuthStatus("awaiting_code")
+        setAuthMessage(getReviewerCodeNotice(normalizedEmail))
+        return
+      }
+
       try {
         await sendOtp(normalizedEmail, mode)
       } catch (error) {
@@ -464,6 +485,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         )
         setAuthMessage(notice)
         throw new Error(notice.detail)
+      }
+
+      if (isAppReviewerLogin(normalizedEmail, mode)) {
+        if (normalizedCode !== APP_REVIEWER_CODE) {
+          const notice = createNotice("error", "Verification failed", "Invalid reviewer code.")
+          setAuthMessage(notice)
+          throw new Error(notice.detail)
+        }
+
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: APP_REVIEWER_EMAIL,
+          password: APP_REVIEWER_CODE,
+        })
+
+        if (error) {
+          const notice = createNotice("error", "Verification failed", error.message)
+          setAuthMessage(notice)
+          throw error
+        }
+
+        if (!data.session) {
+          const notice = createNotice(
+            "error",
+            "Session missing",
+            "The reviewer code was accepted, but the session could not be restored.",
+          )
+          setAuthStatus("error")
+          setAuthMessage(notice)
+          throw new Error(notice.detail)
+        }
+
+        const approved = await applyApprovedSession(data.session)
+        if (!approved) {
+          throw new Error(
+            pendingSignedOutStateRef.current?.notice?.detail ??
+              "Your account is not approved to use the app.",
+          )
+        }
+        return
       }
 
       const { error } = await supabase.auth.verifyOtp({

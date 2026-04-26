@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native"
 import { FOOD_MUTED_SURFACE, FOOD_PRIMARY_TINT, FOOD_TEXT_MUTED, FOOD_TEXT_PRIMARY } from "@/features/food/food-ui"
 
 interface FoodDayCellProps {
+  compact?: boolean
   count: number
   day: number
   isCurrentMonth: boolean
@@ -12,6 +13,7 @@ interface FoodDayCellProps {
 }
 
 export function FoodDayCell({
+  compact = false,
   count,
   day,
   isCurrentMonth,
@@ -24,12 +26,12 @@ export function FoodDayCell({
       accessibilityRole="button"
       onPress={onPress}
       style={{
-        minHeight: 74,
+        minHeight: compact ? 58 : 74,
         flex: 1,
-        gap: 8,
-        paddingHorizontal: 8,
-        paddingVertical: 10,
-        borderRadius: 18,
+        gap: compact ? 6 : 8,
+        paddingHorizontal: compact ? 5 : 8,
+        paddingVertical: compact ? 8 : 10,
+        borderRadius: compact ? 16 : 18,
         borderCurve: "continuous",
         backgroundColor: isSelected ? "#DBEAFE" : isToday ? "#EFF6FF" : "#FFFFFF",
         borderWidth: 1,
@@ -59,13 +61,13 @@ export function FoodDayCell({
               borderCurve: "continuous",
               backgroundColor: isSelected ? FOOD_PRIMARY_TINT : FOOD_MUTED_SURFACE,
               paddingHorizontal: 6,
-              paddingVertical: 2,
+              paddingVertical: compact ? 1 : 2,
             }}
           >
             <Text
               selectable
               style={{
-                fontSize: 11,
+                fontSize: compact ? 10 : 11,
                 fontWeight: "700",
                 color: isSelected ? "#FFFFFF" : FOOD_TEXT_PRIMARY,
                 fontVariant: ["tabular-nums"],
@@ -77,13 +79,13 @@ export function FoodDayCell({
         ) : null}
       </View>
 
-      <View style={{ flexDirection: "row", gap: 4 }}>
+      <View style={{ flexDirection: "row", gap: compact ? 3 : 4 }}>
         {Array.from({ length: Math.min(count, 3) }).map((_, index) => (
           <View
             key={index}
             style={{
-              width: 6,
-              height: 6,
+              width: compact ? 5 : 6,
+              height: compact ? 5 : 6,
               borderRadius: 999,
               backgroundColor: isSelected ? FOOD_PRIMARY_TINT : "#F59E0B",
             }}

@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text, View } from "react-native"
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native"
 
 import { router } from "expo-router"
 
@@ -42,6 +42,7 @@ function IconButton({ icon, onPress }: { icon: string; onPress(): void }) {
 }
 
 export function FoodDiaryScreen() {
+  const { width } = useWindowDimensions()
   const {
     calendarDays,
     currentMonth,
@@ -59,21 +60,32 @@ export function FoodDiaryScreen() {
 
   const monthLabel = formatMonthYear(currentYear, currentMonth)
   const addDate = selectedDate ?? formatLocalDateKey()
+  const compact = width < 380
+  const narrow = width < 340
+  const screenPadding = compact ? 14 : 20
+  const surfacePadding = compact ? 12 : 18
+  const calendarGap = compact ? 4 : 8
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: FOOD_SCREEN_BACKGROUND }}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: screenPadding, gap: compact ? 16 : 20, paddingBottom: 40 }}
     >
-      <FoodSurface>
+      <FoodSurface gap={compact ? 12 : 16} padding={surfacePadding}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: compact ? 6 : 8 }}>
             <IconButton icon="chevron.left" onPress={goToPreviousMonth} />
             <IconButton icon="chevron.right" onPress={goToNextMonth} />
           </View>
           <View style={{ flex: 1, alignItems: "center" }}>
-            <Text selectable style={{ fontSize: 20, fontWeight: "700", color: FOOD_TEXT_PRIMARY }}>
+            <Text
+              selectable
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
+              numberOfLines={1}
+              style={{ fontSize: compact ? 18 : 20, fontWeight: "700", color: FOOD_TEXT_PRIMARY }}
+            >
               {monthLabel}
             </Text>
           </View>
@@ -94,20 +106,21 @@ export function FoodDiaryScreen() {
           </Pressable>
         </View>
 
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: calendarGap }}>
           {WEEKDAYS.map((day) => (
             <View key={day} style={{ flex: 1, alignItems: "center" }}>
-              <Text selectable style={{ fontSize: 12, fontWeight: "700", color: FOOD_TEXT_MUTED }}>
+              <Text selectable style={{ fontSize: narrow ? 10 : 12, fontWeight: "700", color: FOOD_TEXT_MUTED }}>
                 {day}
               </Text>
             </View>
           ))}
         </View>
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 8, marginHorizontal: -4 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: calendarGap, marginHorizontal: -calendarGap / 2 }}>
           {calendarDays.map((day) => (
-            <View key={day.date} style={{ width: "14.2857%", paddingHorizontal: 4 }}>
+            <View key={day.date} style={{ width: "14.2857%", paddingHorizontal: calendarGap / 2 }}>
               <FoodDayCell
+                compact={compact}
                 count={entriesByDate[day.date]?.length ?? 0}
                 day={day.day}
                 isCurrentMonth={day.isCurrentMonth}
@@ -131,13 +144,13 @@ export function FoodDiaryScreen() {
         </FoodSurface>
       ) : null}
 
-      <FoodSurface>
+      <FoodSurface gap={compact ? 12 : 16} padding={surfacePadding}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text selectable style={{ fontSize: 12, fontWeight: "700", color: FOOD_TEXT_MUTED }}>
               Selected Day
             </Text>
-            <Text selectable style={{ fontSize: 18, fontWeight: "700", color: FOOD_TEXT_PRIMARY }}>
+            <Text selectable numberOfLines={2} style={{ fontSize: compact ? 17 : 18, fontWeight: "700", color: FOOD_TEXT_PRIMARY }}>
               {selectedDate ? formatReadableDate(selectedDate) : "Choose a day"}
             </Text>
           </View>

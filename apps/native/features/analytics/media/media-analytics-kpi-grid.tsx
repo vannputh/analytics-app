@@ -1,4 +1,4 @@
-import { Text, View } from "react-native"
+import { Text, View, useWindowDimensions } from "react-native"
 
 import { Symbol } from "@/components/symbol"
 import type { MediaAnalyticsKpiModel } from "@/features/analytics/media/media-analytics-presentation"
@@ -10,6 +10,9 @@ export function MediaAnalyticsKpiGrid({
 }: {
   items: MediaAnalyticsKpiModel[]
 }) {
+  const { width } = useWindowDimensions()
+  const compact = width < 380
+
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
       {items.map((item) => (
@@ -18,7 +21,7 @@ export function MediaAnalyticsKpiGrid({
           gap={10}
           padding={16}
           style={{
-            flexBasis: "48%",
+            flexBasis: compact ? "100%" : "48%",
             flexGrow: 1,
             minWidth: 0,
           }}

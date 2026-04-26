@@ -1,4 +1,4 @@
-import { PlatformColor, RefreshControl, Text, View } from "react-native"
+import { PlatformColor, RefreshControl, Text, View, useWindowDimensions } from "react-native"
 
 import { MediaButton } from "@/features/media/media-button"
 import { MediaScreenScrollView } from "@/features/media/primitives/media-screen-scroll-view"
@@ -117,6 +117,9 @@ export function MediaAnalyticsScreen() {
 }
 
 function MediaAnalyticsLoadingState() {
+  const { width } = useWindowDimensions()
+  const compact = width < 380
+
   return (
     <View style={{ gap: 12 }}>
       <MediaSurface gap={12}>
@@ -151,7 +154,7 @@ function MediaAnalyticsLoadingState() {
           <MediaSurface
             key={index}
             gap={12}
-            style={{ flexBasis: "48%", flexGrow: 1, minWidth: 0 }}
+            style={{ flexBasis: compact ? "100%" : "48%", flexGrow: 1, minWidth: 0 }}
           >
             <View
               style={{
