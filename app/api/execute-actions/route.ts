@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createEntry, updateEntry, deleteEntry } from "@/lib/actions"
 import { MediaAction } from "@/lib/ai-action-parser"
+import { enrichMediaMetadata, mergeMetadataIntoActionData } from "@/lib/services/enrich-metadata"
 
 export interface ExecuteActionsRequest {
   actions: MediaAction[]
@@ -56,7 +57,27 @@ export async function POST(request: NextRequest) {
             continue
           }
 
-          const result = await createEntry(action.data as any)
+          // Enrich with TMDB/OMDB metadata if not already enriched
+          let data = action.data
+          if (!data.poster_url) {
+            try {
+              const metadata = await enrichMediaMetadata({
+                title: data.title,
+                medium: data.medium ?? null,
+                year: data.year ?? null,
+                season: data.season ?? null,
+              })
+              data = mergeMetadataIntoActionData(
+                data as Record<string, unknown>,
+                metadata,
+              ) as typeof data
+            } catch (enrichError) {
+              console.error(`Enrichment failed for "${data.title}":`, enrichError)
+              // Continue with un-enriched data
+            }
+          }
+
+          const result = await createEntry(data as any)
           
           if (result.success) {
             results.push({

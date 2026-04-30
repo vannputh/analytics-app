@@ -2,6 +2,7 @@ import type { MediaEntryInsert, MediaEntryUpdate } from "@analytics/domain"
 import { createMediaRepository } from "@analytics/data"
 
 import { createRequestSupabaseClient, getBearerToken } from "@/lib/server-auth"
+import { enrichMediaMetadata, mergeMetadataIntoActionData } from "@/lib/services/enrich-metadata"
 
 interface MediaAction {
   type: "create" | "update" | "delete"
@@ -65,7 +66,27 @@ export async function POST(request: Request) {
             continue
           }
 
-          const entry = await mediaRepository.createEntry(action.data as MediaEntryInsert)
+          // Enrich with TMDB/OMDB metadata if not already enriched
+          let data = action.data
+          if (!data.poster_url) {
+            try {
+              const metadata = await enrichMediaMetadata({
+                title: data.title,
+                medium: data.medium ?? null,
+                year: data.year ?? null,
+                season: data.season ?? null,
+              })
+              data = mergeMetadataIntoActionData(
+                data as Record<string, unknown>,
+                metadata,
+              ) as typeof data
+            } catch (enrichError) {
+              console.error(`Enrichment failed for "${data.title}":`, enrichError)
+              // Continue with un-enriched data
+            }
+          }
+
+          const entry = await mediaRepository.createEntry(data as MediaEntryInsert)
           results.push({ success: true, action, entryId: entry.id })
           continue
         }

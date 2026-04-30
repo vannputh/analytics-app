@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { MediaEntry } from '@/lib/database.types'
 import { STATUS_OPTIONS, MEDIUM_OPTIONS, PLATFORM_OPTIONS } from '@/lib/types'
+import { enrichMediaMetadata, mergeMetadataIntoActionData } from '@/lib/services/enrich-metadata'
 
 export interface MediaAction {
   type: "create" | "update" | "delete"
@@ -43,49 +44,36 @@ export interface ValidatedAction {
 }
 
 /**
- * Enrich create action with TMDB metadata
- * Fetches metadata from TMDB API and merges with AI-provided data
+ * Enrich create action with TMDB/OMDB metadata.
+ * Calls the enrichment service directly (no HTTP round-trip).
+ * AI-provided fields take precedence over fetched metadata.
  */
-async function enrichCreateActionWithTMDB(action: MediaAction): Promise<MediaAction> {
+async function enrichCreateAction(action: MediaAction): Promise<MediaAction> {
   if (action.type !== "create" || !action.data?.title) {
     return action
   }
 
   try {
-    // Build metadata fetch URL
-    const params = new URLSearchParams({
-      source: "tmdb",
+    const metadata = await enrichMediaMetadata({
       title: action.data.title,
+      medium: action.data.medium ?? null,
+      year: action.data.year ?? null,
+      season: action.data.season ?? null,
     })
-    
-    if (action.data.medium) {
-      params.append("type", action.data.medium === "Movie" ? "movie" : "tv")
-    }
 
-    // Fetch metadata from API
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-    const response = await fetch(`${baseUrl}/api/metadata?${params}`, {
-      cache: 'no-store'
-    })
-    
-    if (!response.ok) {
-      console.log(`TMDB fetch failed for "${action.data.title}": ${response.status}`)
-      return action
-    }
+    // mergeMetadataIntoActionData only fills in fields the AI did not already provide
+    const merged = mergeMetadataIntoActionData(
+      action.data as Record<string, unknown>,
+      metadata,
+    )
 
-    const metadata = await response.json()
-    
-    // Merge TMDB data with AI-provided data (AI data takes precedence)
     return {
       ...action,
-      data: {
-        ...metadata, // TMDB data first (defaults)
-        ...action.data, // AI data overrides
-      }
+      data: merged as MediaAction["data"],
     }
   } catch (error) {
-    console.error("Failed to fetch TMDB metadata:", error)
-    return action // Return original action on error
+    console.error(`Metadata enrichment failed for "${action.data.title}":`, error)
+    return action // Degrade gracefully — return original action
   }
 }
 
@@ -260,7 +248,7 @@ export async function validateActions(actions: MediaAction[]): Promise<Validated
 
   // First enrich create actions with TMDB metadata
   const enrichedActions = await Promise.all(
-    actions.map(action => enrichCreateActionWithTMDB(action))
+    actions.map(action => enrichCreateAction(action))
   )
 
   // Then validate the enriched actions
