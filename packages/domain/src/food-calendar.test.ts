@@ -5,6 +5,7 @@ import type { FoodEntry } from "./database.types"
 import {
   buildFoodCalendarMonth,
   createFoodDuplicateEntryDraft,
+  formatFoodDateKey,
   groupFoodEntriesByDate,
   toggleFoodSelectedDate,
 } from "./food-calendar"
@@ -109,5 +110,9 @@ describe("food-calendar helpers", () => {
     assert.equal(toggleFoodSelectedDate(null, "2026-03-11"), "2026-03-11")
     assert.equal(toggleFoodSelectedDate("2026-03-11", "2026-03-11"), null)
     assert.equal(toggleFoodSelectedDate("2026-03-10", "2026-03-11"), "2026-03-11")
+  })
+
+  it("formats local calendar date keys without UTC shifting", () => {
+    assert.equal(formatFoodDateKey(new Date(2026, 2, 9)), "2026-03-09")
   })
 })

@@ -2,15 +2,10 @@ import { Pressable, Text, View } from "react-native"
 
 import { Image } from "expo-image"
 
-import type { FoodEntry } from "@analytics/domain"
+import { formatRestaurantDisplayName, type FoodEntry } from "@analytics/domain"
 
-import {
-  FOOD_MUTED_SURFACE,
-  FOOD_SURFACE_BACKGROUND,
-  FOOD_TEXT_MUTED,
-  FOOD_TEXT_PRIMARY,
-} from "@/features/food/food-ui"
 import { Symbol } from "@/components/symbol"
+import { MEDIA_FORM_FILL, MEDIA_PRIMARY_TINT, MEDIA_PRIMARY_TINT_MUTED } from "@/features/media/media-ui"
 
 export function FoodEntryCard({
   entry,
@@ -19,28 +14,30 @@ export function FoodEntryCard({
   entry: FoodEntry
   onPress(): void
 }) {
+  const ratingLabel =
+    typeof entry.overall_rating === "number" ? `${entry.overall_rating.toFixed(1)}` : null
+  const priceLabel = typeof entry.total_price === "number" ? `$${entry.total_price.toFixed(2)}` : null
+
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         flexDirection: "row",
+        alignItems: "center",
         gap: 14,
-        padding: 14,
-        borderRadius: 22,
-        borderCurve: "continuous",
-        backgroundColor: FOOD_SURFACE_BACKGROUND,
-        boxShadow: "0 12px 24px rgba(15, 23, 42, 0.08)",
-      }}
+        paddingVertical: 12,
+        opacity: pressed ? 0.72 : 1,
+      })}
     >
       <View
         style={{
-          width: 64,
-          height: 64,
-          borderRadius: 18,
+          width: 56,
+          height: 56,
+          borderRadius: 16,
           borderCurve: "continuous",
           overflow: "hidden",
-          backgroundColor: FOOD_MUTED_SURFACE,
+          backgroundColor: MEDIA_FORM_FILL,
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -48,37 +45,30 @@ export function FoodEntryCard({
         {entry.primary_image_url ? (
           <Image source={entry.primary_image_url} style={{ width: "100%", height: "100%" }} contentFit="cover" />
         ) : (
-          <Symbol name="fork.knife.circle.fill" size={28} tintColor="#94A3B8" />
+          <Symbol name="fork.knife" size={22} tintColor={MEDIA_PRIMARY_TINT_MUTED} />
         )}
       </View>
 
-      <View style={{ flex: 1, gap: 6 }}>
-        <View style={{ gap: 2 }}>
-          <Text selectable style={{ fontSize: 16, fontWeight: "700", color: FOOD_TEXT_PRIMARY }}>
-            {entry.branch ? `${entry.name} - ${entry.branch}` : entry.name}
-          </Text>
-          <Text selectable style={{ fontSize: 13, color: FOOD_TEXT_MUTED }}>
-            {[entry.category, entry.city].filter(Boolean).join(" • ") || "Food entry"}
-          </Text>
-        </View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text selectable numberOfLines={1} style={{ fontSize: 16, fontWeight: "600", color: MEDIA_PRIMARY_TINT }}>
+          {formatRestaurantDisplayName(entry)}
+        </Text>
+        <Text selectable numberOfLines={1} style={{ fontSize: 13, color: MEDIA_PRIMARY_TINT_MUTED }}>
+          {[entry.category, entry.city].filter(Boolean).join(" · ") || "Food entry"}
+        </Text>
+      </View>
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {typeof entry.overall_rating === "number" ? (
-            <Text selectable style={{ fontSize: 12, fontWeight: "600", color: FOOD_TEXT_PRIMARY }}>
-              {`Rating ${entry.overall_rating.toFixed(1)}`}
-            </Text>
-          ) : null}
-          {typeof entry.total_price === "number" ? (
-            <Text selectable style={{ fontSize: 12, color: FOOD_TEXT_MUTED }}>
-              {`$${entry.total_price.toFixed(2)}`}
-            </Text>
-          ) : null}
-          {entry.favorite_item ? (
-            <Text selectable style={{ fontSize: 12, color: FOOD_TEXT_MUTED }}>
-              {`Favorite: ${entry.favorite_item}`}
-            </Text>
-          ) : null}
-        </View>
+      <View style={{ alignItems: "flex-end", gap: 4 }}>
+        {ratingLabel ? (
+          <Text selectable style={{ fontSize: 13, fontWeight: "700", color: MEDIA_PRIMARY_TINT, fontVariant: ["tabular-nums"] }}>
+            {ratingLabel}
+          </Text>
+        ) : null}
+        {priceLabel ? (
+          <Text selectable style={{ fontSize: 12, color: MEDIA_PRIMARY_TINT_MUTED, fontVariant: ["tabular-nums"] }}>
+            {priceLabel}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   )

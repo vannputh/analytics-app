@@ -3,7 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { FoodEntryDetail, FoodFieldOptions } from "@analytics/data"
 import { createFoodRepository } from "@analytics/data"
 import type { FoodCalendarDay, FoodEntry, FoodEntryInsert, FoodEntryUpdate } from "@analytics/domain"
-import { buildFoodCalendarMonth, createFoodDuplicateEntryDraft, toggleFoodSelectedDate } from "@analytics/domain"
+import {
+  buildFoodCalendarMonth,
+  createFoodDuplicateEntryDraft,
+  formatFoodDateKey,
+  toggleFoodSelectedDate,
+} from "@analytics/domain"
 
 import { getNativeConfigurationError } from "@/lib/config"
 import { supabase } from "@/lib/supabase"
@@ -25,7 +30,8 @@ interface FoodDiaryContextValue {
   loadEntryDetail(id: string): Promise<FoodEntryDetail | null>
   loading: boolean
   lookupLocalPlaces(query: string): Promise<FoodEntry[]>
-  refreshMonth(): Promise<void>
+  refreshMonth(options?: { silent?: boolean }): Promise<void>
+  refreshing: boolean
   selectedDate: string | null
   selectedEntries: FoodEntry[]
   setSelectedDate(nextDate: string | null): void
@@ -40,9 +46,7 @@ function getTodayParts() {
   return {
     month: today.getMonth(),
     year: today.getFullYear(),
-    dateKey: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
-      today.getDate(),
-    ).padStart(2, "0")}`,
+    dateKey: formatFoodDateKey(today),
   }
 }
 
@@ -60,6 +64,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
     itemCategories: [],
   })
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const configurationError = getNativeConfigurationError()
@@ -75,14 +80,20 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
     [currentMonth, currentYear],
   )
 
-  const refreshMonth = useCallback(async () => {
+  const refreshMonth = useCallback(async (options?: { silent?: boolean }) => {
     if (!repository) {
       setError(configurationError ?? "Native configuration is incomplete.")
       setLoading(false)
+      setRefreshing(false)
       return
     }
 
-    setLoading(true)
+    if (options?.silent) {
+      setRefreshing(true)
+    } else {
+      setLoading(true)
+    }
+
     try {
       setError(null)
       const grouped = await repository.getEntriesForMonth(currentYear, currentMonth + 1, {
@@ -93,6 +104,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load food entries.")
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [configurationError, currentMonth, currentYear, repository])
 
@@ -165,7 +177,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
       }
 
       const entry = await repository.createEntry(input)
-      await refreshMonth()
+      await refreshMonth({ silent: true })
       return entry
     },
     [configurationError, refreshMonth, repository],
@@ -201,7 +213,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
             }
           : previous,
       )
-      await refreshMonth()
+      await refreshMonth({ silent: true })
       return entry
     },
     [configurationError, refreshMonth, repository],
@@ -219,7 +231,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
         delete next[id]
         return next
       })
-      await refreshMonth()
+      await refreshMonth({ silent: true })
     },
     [configurationError, refreshMonth, repository],
   )
@@ -287,6 +299,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
       loading,
       lookupLocalPlaces,
       refreshMonth,
+      refreshing,
       selectedDate,
       selectedEntries,
       setSelectedDate,
@@ -311,6 +324,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
       loading,
       lookupLocalPlaces,
       refreshMonth,
+      refreshing,
       selectedDate,
       selectedEntries,
       updateEntry,

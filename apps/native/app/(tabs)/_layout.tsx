@@ -30,6 +30,10 @@ export default function TabLayout() {
           <NativeTabs.Trigger.Label>{APP_TAB_ITEMS.media.title}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon md={APP_TAB_ITEMS.media.md} sf={APP_TAB_ITEMS.media.sf} />
         </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="food">
+          <NativeTabs.Trigger.Label>{APP_TAB_ITEMS.food.title}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon md={APP_TAB_ITEMS.food.md} sf={APP_TAB_ITEMS.food.sf} />
+        </NativeTabs.Trigger>
         <NativeTabs.Trigger name="insights">
           <NativeTabs.Trigger.Label>{APP_TAB_ITEMS.insights.title}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon md={APP_TAB_ITEMS.insights.md} sf={APP_TAB_ITEMS.insights.sf} />

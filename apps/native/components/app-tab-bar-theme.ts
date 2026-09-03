@@ -1,4 +1,4 @@
-export const APP_TAB_BAR_TINT = "#2563EB"
+export const APP_TAB_BAR_TINT = "#111111"
 
 export const APP_TAB_ITEMS = {
   media: {
@@ -6,6 +6,12 @@ export const APP_TAB_ITEMS = {
     sf: { default: "film", selected: "film.fill" },
     md: "movie",
     webIcon: { default: "film-outline", selected: "film" },
+  },
+  food: {
+    title: "Food",
+    sf: { default: "fork.knife", selected: "fork.knife.circle.fill" },
+    md: "restaurant",
+    webIcon: { default: "restaurant-outline", selected: "restaurant" },
   },
   insights: {
     title: "Analytics",

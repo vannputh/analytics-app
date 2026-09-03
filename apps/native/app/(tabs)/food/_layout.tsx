@@ -1,35 +1,7 @@
-import { Pressable } from "react-native"
+import { Stack } from "expo-router"
 
-import { router, Stack } from "expo-router"
-
-import { FoodDiaryProvider, useFoodDiary } from "@/features/food/food-diary-provider"
-import { FOOD_PRIMARY_TINT } from "@/features/food/food-ui"
-import { Symbol } from "@/components/symbol"
-
-function HeaderAddButton() {
-  const { selectedDate } = useFoodDiary()
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      hitSlop={10}
-      onPress={() =>
-        router.push({
-          pathname: "/food/add",
-          params: selectedDate ? { date: selectedDate } : undefined,
-        })
-      }
-      style={{
-        width: 34,
-        height: 34,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Symbol name="plus.circle.fill" size={22} tintColor={FOOD_PRIMARY_TINT} />
-    </Pressable>
-  )
-}
+import { FoodDiaryProvider } from "@/features/food/food-diary-provider"
+import { createMediaAppStoreHeaderOptions } from "@/features/media/media-app-store-header"
 
 export default function FoodLayout() {
   return (
@@ -37,11 +9,10 @@ export default function FoodLayout() {
       <Stack>
         <Stack.Screen
           name="index"
-          options={{
+          options={createMediaAppStoreHeaderOptions({
             title: "Food",
             headerLargeTitle: true,
-            headerRight: () => <HeaderAddButton />,
-          }}
+          })}
         />
         <Stack.Screen
           name="add"

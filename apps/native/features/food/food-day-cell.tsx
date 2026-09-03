@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from "react-native"
 
-import { FOOD_MUTED_SURFACE, FOOD_PRIMARY_TINT, FOOD_TEXT_MUTED, FOOD_TEXT_PRIMARY } from "@/features/food/food-ui"
+import { MEDIA_PRIMARY_TINT, MEDIA_PRIMARY_TINT_MUTED } from "@/features/media/media-ui"
 
 interface FoodDayCellProps {
   compact?: boolean
@@ -21,73 +21,65 @@ export function FoodDayCell({
   isToday,
   onPress,
 }: FoodDayCellProps) {
+  const size = compact ? 30 : 34
+  const numberColor = isSelected
+    ? "#FFFFFF"
+    : isCurrentMonth
+      ? MEDIA_PRIMARY_TINT
+      : MEDIA_PRIMARY_TINT_MUTED
+
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+      hitSlop={4}
       onPress={onPress}
       style={{
-        minHeight: compact ? 58 : 74,
-        flex: 1,
-        gap: compact ? 6 : 8,
-        paddingHorizontal: compact ? 5 : 8,
-        paddingVertical: compact ? 8 : 10,
-        borderRadius: compact ? 16 : 18,
-        borderCurve: "continuous",
-        backgroundColor: isSelected ? "#DBEAFE" : isToday ? "#EFF6FF" : "#FFFFFF",
-        borderWidth: 1,
-        borderColor: isSelected ? FOOD_PRIMARY_TINT : "#E2E8F0",
+        minHeight: compact ? 48 : 54,
+        alignItems: "center",
+        justifyContent: "flex-start",
+        paddingTop: 2,
+        gap: 4,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 999,
+          borderCurve: "continuous",
+          backgroundColor: isSelected
+            ? MEDIA_PRIMARY_TINT
+            : isToday
+              ? "rgba(17, 17, 17, 0.08)"
+              : "transparent",
+        }}
+      >
         <Text
           selectable
           style={{
-            fontSize: 14,
-            fontWeight: isToday || isSelected ? "700" : "600",
-            color: isCurrentMonth ? FOOD_TEXT_PRIMARY : FOOD_TEXT_MUTED,
-            opacity: isCurrentMonth ? 1 : 0.55,
+            fontSize: compact ? 15 : 16,
+            fontWeight: isToday || isSelected ? "700" : "500",
+            color: numberColor,
+            opacity: isCurrentMonth ? 1 : 0.38,
             fontVariant: ["tabular-nums"],
           }}
         >
           {day}
         </Text>
-        {count > 0 ? (
-          <View
-            style={{
-              minWidth: 22,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 999,
-              borderCurve: "continuous",
-              backgroundColor: isSelected ? FOOD_PRIMARY_TINT : FOOD_MUTED_SURFACE,
-              paddingHorizontal: 6,
-              paddingVertical: compact ? 1 : 2,
-            }}
-          >
-            <Text
-              selectable
-              style={{
-                fontSize: compact ? 10 : 11,
-                fontWeight: "700",
-                color: isSelected ? "#FFFFFF" : FOOD_TEXT_PRIMARY,
-                fontVariant: ["tabular-nums"],
-              }}
-            >
-              {count}
-            </Text>
-          </View>
-        ) : null}
       </View>
 
-      <View style={{ flexDirection: "row", gap: compact ? 3 : 4 }}>
+      <View style={{ height: 6, flexDirection: "row", alignItems: "center", gap: 3 }}>
         {Array.from({ length: Math.min(count, 3) }).map((_, index) => (
           <View
             key={index}
             style={{
-              width: compact ? 5 : 6,
-              height: compact ? 5 : 6,
+              width: 4,
+              height: 4,
               borderRadius: 999,
-              backgroundColor: isSelected ? FOOD_PRIMARY_TINT : "#F59E0B",
+              backgroundColor: isSelected ? MEDIA_PRIMARY_TINT : "rgba(17, 17, 17, 0.45)",
             }}
           />
         ))}

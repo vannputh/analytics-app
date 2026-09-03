@@ -25,6 +25,8 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
   - the native media tab now ships the full diary workspace with native detail, add/edit, batch, and watch-this flows
   - the native insights tab now ships a first media analytics slice with session-local filters, KPI cards, monthly bar sections, and ranked native breakdowns backed by shared analytics math
   - native UI polish should keep shipped surfaces monochrome unless a feature specifically needs color or the user asks for it
+  - the native tab bar now includes Food alongside Diary, Analytics, Profile, and Search, using a monochrome tint
+  - native Insights now switch between media and food analytics with a segmented control, session-local filters, KPI cards, monthly bars, and ranked breakdowns
   - Expo API routes now cover `check-user`, `metadata`, `metadata/search`, `omdb`, `place-search`, `place-details`, `clean-data`, and `execute-actions`
 
 ## Completed So Far
@@ -111,10 +113,10 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
   - local-only place suggestions from existing entries
   - field option loading for cuisines, categories, cities, and item categories
 - Current shipped native food scope covers:
-  - month calendar with previous/next/today navigation
-  - selected-day card list with quick add
-  - route-based detail screen with edit, log again, delete, and outbound maps/website actions
-  - form-sheet add/edit flows with native date picker, rating chips, return toggle, item editing, cuisine/tags selection, and local place suggestions
+  - month calendar with previous/next/today navigation in the native header
+  - selected-day grouped list with quick add
+  - route-based detail screen with edit, log again, delete, and outbound maps/website/instagram actions
+  - form-sheet add/edit flows split into place, ratings, classification, items, and notes sections
 - Deferred within Phase 5:
   - Google fallback autocomplete
   - Google detail autofill from search, place ID, or Maps URL
@@ -124,16 +126,22 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 
 ### Phase 6 started
 
-- The native insights tab now renders a media analytics dashboard instead of the earlier Phase 6 placeholder.
+- The native insights tab now renders media and food analytics dashboards instead of the earlier Phase 6 placeholder.
 - Current shipped native media analytics scope covers:
   - session-local analytics filters with native date rows and drill-in group selectors
   - KPI cards for spend, watch time, days watched, item count, ratings, and metadata diversity
   - native monthly bar sections for watch time, spending, and completions
   - ranked native breakdown sections for genre, language, platform, and status
+- Current shipped native food analytics scope covers:
+  - a Media / Food segmented control on Insights
+  - session-local date, category, cuisine, city, and dining filters
+  - KPI cards for visits, spend, average rating, top city, top food type, and would-return rate
+  - native monthly bar sections for visits and spending
+  - ranked native breakdown sections for cuisine, city, food type, and dining
 - Deferred within Phase 6:
-  - food analytics native UI
   - AI query and action flows
-  - any remaining chart polish or parity work beyond the first media analytics slice
+  - remaining food chart/drill-down parity beyond the first native slice
+  - any remaining chart polish or parity work beyond the shipped media and food analytics slices
 
 ## Deletion Policy
 
@@ -166,8 +174,8 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | `/media/analytics` | Media analytics | Native screen | 6 | In progress | Native insights now ship the active media analytics dashboard; the legacy Next route is now a migration notice |
 | `/movies` | Duplicate media diary route | Deleted | 4 | Completed | Route file removed; `next.config.ts` now owns the compatibility redirect to `/media` |
 | `/movies/analytics` | Duplicate media analytics route | Deleted | 6 | Completed | Route file removed; `next.config.ts` now owns the compatibility redirect to `/media/analytics` |
-| `/food` | Food diary | Native screen | 5 | In progress | Native calendar, detail, duplicate/delete, and add/edit flows now ship; the legacy Next route is now a migration notice while `/food/analytics` remains web-only |
-| `/food/analytics` | Food analytics | Native screen | 6 | Planned | Same KPIs and drill-downs |
+| `/food` | Food diary | Native screen | 5 | In progress | Native calendar, detail, duplicate/delete, and add/edit flows now ship; Food is restored as a bottom tab |
+| `/food/analytics` | Food analytics | Native screen | 6 | In progress | Native insights now switch to a food analytics dashboard; the legacy Next route remains a temporary web holdout |
 | `/admin` | Admin shell | Native screen | 7 | Planned | Delete legacy admin shell once native admin parity exists |
 | `/admin/users` | User management | Native screen | 7 | Planned | Likely behind Expo API routes |
 | `/admin/requests` | Access approvals | Native screen | 7 | Planned | Service-role workflow remains privileged |
@@ -302,30 +310,30 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | Suggested cuisine inference | place inference utils | Shared utility | 5 | Planned | |
 | Google Places photo ingestion | place-details route | Expo API route + native image flow | 5 | Planned | |
 | Website/price/maps URL autofill | place-details route | Expo API route + native form | 5 | Planned | |
-| Category capture | food form | Native form + shared types | 5 | Planned | |
-| Branch capture | food form | Native form + shared types | 5 | Planned | |
-| Cuisine types capture | food form | Native form + shared types | 5 | Planned | |
-| Tags capture | food form | Native form + shared types | 5 | Planned | |
-| Dining type capture | food form | Native segmented/picker UI | 5 | Planned | |
-| Return intent capture | food form | Native toggle/control | 5 | Planned | |
-| Itemized order list | `ItemsOrderedInput` | Native form section | 5 | Planned | |
-| Per-item name | `ItemsOrderedInput` | Native form section | 5 | Planned | |
-| Per-item price | `ItemsOrderedInput` | Native form section | 5 | Planned | |
-| Per-item categories | `ItemsOrderedInput` | Native form section | 5 | Planned | |
-| Favorite item flag | `ItemsOrderedInput` | Native form section | 5 | Planned | |
+| Category capture | food form | Native form + shared types | 5 | In progress | Native editor now captures category chips |
+| Branch capture | food form | Native form + shared types | 5 | In progress | Native editor now captures branch |
+| Cuisine types capture | food form | Native form + shared types | 5 | In progress | Native editor now captures cuisine chips |
+| Tags capture | food form | Native form + shared types | 5 | In progress | Native editor now captures tags |
+| Dining type capture | food form | Native segmented/picker UI | 5 | In progress | Native editor now uses dining chips |
+| Return intent capture | food form | Native toggle/control | 5 | In progress | Native editor now uses a return switch |
+| Itemized order list | `ItemsOrderedInput` | Native form section | 5 | In progress | Native editor now has an items section |
+| Per-item name | `ItemsOrderedInput` | Native form section | 5 | In progress | |
+| Per-item price | `ItemsOrderedInput` | Native form section | 5 | In progress | |
+| Per-item categories | `ItemsOrderedInput` | Native form section | 5 | In progress | |
+| Favorite item flag | `ItemsOrderedInput` | Native form section | 5 | In progress | Favorite item is captured on the native form |
 | Duplicate item action | `ItemsOrderedInput` | Native form section | 5 | Planned | |
 | Per-item photo | `ItemsOrderedInput` | Native form section + upload helper | 5 | Planned | |
-| Ratings: overall | food form | Native rating UI | 5 | Planned | |
-| Ratings: food | food form | Native rating UI | 5 | Planned | |
-| Ratings: ambiance | food form | Native rating UI | 5 | Planned | |
-| Ratings: service | food form | Native rating UI | 5 | Planned | |
-| Ratings: value | food form | Native rating UI | 5 | Planned | |
-| Total price tracking | food form | Shared types + native form | 5 | Planned | |
+| Ratings: overall | food form | Native rating UI | 5 | In progress | Native 1-5 rating chips now ship |
+| Ratings: food | food form | Native rating UI | 5 | In progress | |
+| Ratings: ambiance | food form | Native rating UI | 5 | In progress | |
+| Ratings: service | food form | Native rating UI | 5 | In progress | |
+| Ratings: value | food form | Native rating UI | 5 | In progress | |
+| Total price tracking | food form | Shared types + native form | 5 | In progress | Native editor now captures spend and currency |
 | USD to KHR dual-currency helper | `food-types` | Shared domain utility | 1 / 5 | Completed | Shared domain utility now backs both web and native |
-| Instagram handle | food form | Native form | 5 | Planned | |
-| Website | food form | Native form | 5 | Planned | |
-| Notes | food form/detail | Native form/detail | 5 | Planned | |
-| Location details | food form/detail | Native form/detail | 5 | Planned | |
+| Instagram handle | food form | Native form | 5 | In progress | Native editor and detail now surface Instagram |
+| Website | food form | Native form | 5 | In progress | Native editor and detail now surface website |
+| Notes | food form/detail | Native form/detail | 5 | In progress | Native notes section now ships |
+| Location details | food form/detail | Native form/detail | 5 | In progress | Address, city, neighborhood, and maps URL now ship |
 | Place photo upload | image inputs | Direct storage upload + native picker | 5 | Planned | |
 | Place photo capture from camera | image inputs | Native camera/picker flow | 5 | Planned | |
 | HEIC/HEIF to JPEG conversion | heic utils | Native image processing helper | 5 | Planned | |
@@ -347,26 +355,26 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 
 | Feature | Current Source | Target Destination | Target Phase | Status | Parity Notes |
 | --- | --- | --- | --- | --- | --- |
-| KPI: total visits | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | Shared hook extraction completed; native KPI UI still pending |
-| KPI: total spent | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | |
-| KPI: average rating | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | |
-| KPI: top city | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | |
-| KPI: top food type | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | |
-| KPI: would-return rate | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | |
-| Filter bar | `FoodFilterBar` | Shared state + native filter UI | 6 | Planned | |
-| Chart: visits by month | food analytics charts | Native chart renderer | 6 | Planned | |
-| Chart: spending by month | food analytics charts | Native chart renderer | 6 | Planned | |
+| KPI: total visits | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights food dashboard now ships this KPI with shared math |
+| KPI: total spent | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights food dashboard now ships this KPI with shared math |
+| KPI: average rating | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights food dashboard now ships this KPI with shared math |
+| KPI: top city | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights food dashboard now ships this KPI with shared math |
+| KPI: top food type | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights food dashboard now ships this KPI with shared math |
+| KPI: would-return rate | `useFoodMetrics` | Shared metrics + native KPI cards | 6 | In progress | Native insights food dashboard now ships this KPI with shared math |
+| Filter bar | `FoodFilterBar` | Shared state + native filter UI | 6 | In progress | Native food analytics now has session-local date and grouped filters |
+| Chart: visits by month | food analytics charts | Native chart renderer | 6 | In progress | Native insights food dashboard now ships a monthly bar section |
+| Chart: spending by month | food analytics charts | Native chart renderer | 6 | In progress | Native insights food dashboard now ships a monthly bar section |
 | Chart: spending by cuisine | food analytics charts | Native chart renderer | 6 | Planned | |
 | Chart: spending by food type | food analytics charts | Native chart renderer | 6 | Planned | |
-| Chart: visits by city | food analytics charts | Native chart renderer | 6 | Planned | |
+| Chart: visits by city | food analytics charts | Native chart renderer | 6 | In progress | Ranked city breakdown now ships natively |
 | Chart: visits by neighborhood | food analytics charts | Native chart renderer | 6 | Planned | |
-| Chart: dining type | food analytics charts | Native chart renderer | 6 | Planned | |
-| Chart: would return | food analytics charts | Native chart renderer | 6 | Planned | |
+| Chart: dining type | food analytics charts | Native chart renderer | 6 | In progress | Ranked dining breakdown now ships natively |
+| Chart: would return | food analytics charts | Native chart renderer | 6 | In progress | Would-return rate now ships as a native KPI |
 | Chart: ratings distribution | food analytics charts | Native chart renderer | 6 | Planned | |
 | Chart: ratings by category | food analytics charts | Native chart renderer | 6 | Planned | |
 | Chart: top places | food analytics charts | Native chart renderer | 6 | Planned | |
-| Chart: top cuisines | food analytics charts | Native chart renderer | 6 | Planned | |
-| Chart: food type breakdown | food analytics charts | Native chart renderer | 6 | Planned | |
+| Chart: top cuisines | food analytics charts | Native chart renderer | 6 | In progress | Ranked cuisine breakdown now ships natively |
+| Chart: food type breakdown | food analytics charts | Native chart renderer | 6 | In progress | Ranked food-type breakdown now ships natively |
 | Chart: place category breakdown | food analytics charts | Native chart renderer | 6 | Planned | |
 | Drill-down mode | analytics client | Native interactive chart drill-down | 6 | Planned | |
 | Drill-down grouped by place with visit history | analytics client | Native detail/drill sheet | 6 | Planned | |
@@ -444,5 +452,6 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | `components/landing/*` | Legacy web landing is intentionally removed | Removed | Deleted and replaced by a minimal root notice |
 | `/movies` route pair | Media and analytics parity are verified | Removed | Route files were deleted; only `next.config.ts` redirects remain for compatibility |
 | Tracked build/debug artifacts (`apps/native/dist`, package-local `node_modules`, logs, depcheck outputs) | Hygiene sweep | Removed | Generated and diagnostic files were deleted and `.gitignore` now blocks them from returning |
+| Unused native placeholder screen | Native tabs and analytics no longer need migration placeholders | Removed | `apps/native/components/placeholder-screen.tsx` deleted after Food and Insights shipped |
 | Next server actions in `lib/actions.ts`, `lib/food-actions.ts`, `lib/admin-actions.ts` | Shared repositories and Expo API replacements are adopted per feature | Not removed | Delete incrementally, feature by feature |
 | Remaining Next app shell | Food analytics, admin, AI, and upload holdouts are removed or ported | Not removed | The true final cleanup bucket is now `/food/analytics`, admin routes, `app/api/ai-query/route.ts`, `app/api/upload/route.ts`, and the feature-specific server actions they keep alive |

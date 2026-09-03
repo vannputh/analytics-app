@@ -11,7 +11,7 @@ export function toggleFoodSelectedDate(currentDate: string | null, nextDate: str
   return currentDate === nextDate ? null : nextDate
 }
 
-function formatDateKey(date: Date): string {
+export function formatFoodDateKey(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
     date.getDate(),
   ).padStart(2, "0")}`
@@ -44,7 +44,7 @@ export function buildFoodCalendarMonth(
     const day = daysInPreviousMonth - offset
     const date = new Date(previousYear, previousMonth, day)
     days.push({
-      date: formatDateKey(date),
+      date: formatFoodDateKey(date),
       day,
       isCurrentMonth: false,
       isToday: false,
@@ -54,7 +54,7 @@ export function buildFoodCalendarMonth(
   for (let day = 1; day <= daysInMonth; day += 1) {
     const date = new Date(year, month, day)
     days.push({
-      date: formatDateKey(date),
+      date: formatFoodDateKey(date),
       day,
       isCurrentMonth: true,
       isToday:
@@ -71,7 +71,7 @@ export function buildFoodCalendarMonth(
   for (let day = 1; day <= remainingDays; day += 1) {
     const date = new Date(nextYear, nextMonth, day)
     days.push({
-      date: formatDateKey(date),
+      date: formatFoodDateKey(date),
       day,
       isCurrentMonth: false,
       isToday: false,

@@ -3,41 +3,51 @@ import { Pressable, Text, View } from "react-native"
 import { router, Stack } from "expo-router"
 
 import { Symbol } from "@/components/symbol"
+import { FoodAnalyticsProvider, useFoodAnalytics } from "@/features/analytics/food/food-analytics-provider"
+import { InsightsWorkspaceProvider, useInsightsWorkspace } from "@/features/analytics/insights-workspace"
 import { MediaAnalyticsProvider, useMediaAnalytics } from "@/features/analytics/media/media-analytics-provider"
 import { MEDIA_PRIMARY_TINT, MEDIA_PRIMARY_TINT_MUTED } from "@/features/media/media-ui"
+import { createMediaAppStoreHeaderOptions } from "@/features/media/media-app-store-header"
 
 export default function InsightsLayout() {
   return (
     <MediaAnalyticsProvider>
-      <Stack>
-        <Stack.Screen
-          name="index"
-          options={{
-            headerLargeTitle: true,
-            headerRight: () => <InsightsFilterButton />,
-            title: "Media Analytics",
-          }}
-        />
-        <Stack.Screen
-          name="filters"
-          options={{
-            presentation: "formSheet",
-            title: "Filters",
-          }}
-        />
-        <Stack.Screen
-          name="filters/[group]"
-          options={{
-            title: "Options",
-          }}
-        />
-      </Stack>
+      <FoodAnalyticsProvider>
+        <InsightsWorkspaceProvider>
+          <Stack>
+            <Stack.Screen
+              name="index"
+              options={createMediaAppStoreHeaderOptions({
+                headerLargeTitle: true,
+                headerRight: () => <InsightsFilterButton />,
+                title: "Analytics",
+              })}
+            />
+            <Stack.Screen
+              name="filters"
+              options={{
+                presentation: "formSheet",
+                title: "Filters",
+              }}
+            />
+            <Stack.Screen
+              name="filters/[group]"
+              options={{
+                title: "Options",
+              }}
+            />
+          </Stack>
+        </InsightsWorkspaceProvider>
+      </FoodAnalyticsProvider>
     </MediaAnalyticsProvider>
   )
 }
 
 function InsightsFilterButton() {
-  const { activeFilterCount } = useMediaAnalytics()
+  const { workspace } = useInsightsWorkspace()
+  const media = useMediaAnalytics()
+  const food = useFoodAnalytics()
+  const activeFilterCount = workspace === "food" ? food.activeFilterCount : media.activeFilterCount
 
   return (
     <Pressable

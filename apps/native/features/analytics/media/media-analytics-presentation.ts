@@ -5,68 +5,22 @@ import {
   type MediaMetrics,
 } from "@analytics/domain"
 
-export interface MediaAnalyticsKpiModel {
-  detail: string
-  icon: string
-  key: string
-  label: string
-  value: string
-}
+import {
+  createAnalyticsFraction,
+  createRankedBreakdownData,
+  formatAnalyticsMonthParts,
+  type AnalyticsBreakdownItem,
+  type AnalyticsBreakdownSectionModel,
+  type AnalyticsKpiModel,
+  type AnalyticsMonthlySectionModel,
+} from "@/features/analytics/shared/analytics-models"
 
-export interface MediaAnalyticsMonthlyDatum {
-  fraction: number
-  key: string
-  label: string
-  secondaryLabel: string
-  value: number
-  valueLabel: string
-}
+export type MediaAnalyticsKpiModel = AnalyticsKpiModel
+export type MediaAnalyticsMonthlySectionModel = AnalyticsMonthlySectionModel
+export type MediaAnalyticsBreakdownItem = AnalyticsBreakdownItem
+export type MediaAnalyticsBreakdownSectionModel = AnalyticsBreakdownSectionModel
 
-export interface MediaAnalyticsMonthlySectionModel {
-  emptyMessage: string
-  items: MediaAnalyticsMonthlyDatum[]
-  key: string
-  title: string
-}
-
-export interface MediaAnalyticsBreakdownItem {
-  fraction: number
-  key: string
-  label: string
-  value: number
-  valueLabel: string
-}
-
-export interface MediaAnalyticsBreakdownSectionModel {
-  emptyMessage: string
-  items: MediaAnalyticsBreakdownItem[]
-  key: string
-  title: string
-}
-
-function formatMonthParts(monthKey: string) {
-  const date = new Date(`${monthKey}-01T12:00:00`)
-
-  if (Number.isNaN(date.getTime())) {
-    return {
-      label: monthKey,
-      secondaryLabel: "",
-    }
-  }
-
-  return {
-    label: new Intl.DateTimeFormat("en-US", { month: "short" }).format(date),
-    secondaryLabel: new Intl.DateTimeFormat("en-US", { year: "2-digit" }).format(date),
-  }
-}
-
-function createFraction(value: number, maxValue: number) {
-  if (maxValue <= 0 || value <= 0) {
-    return 0
-  }
-
-  return value / maxValue
-}
+export { createRankedBreakdownData }
 
 export function createMediaAnalyticsKpis(metrics: MediaMetrics): MediaAnalyticsKpiModel[] {
   return [
@@ -161,10 +115,10 @@ export function createMediaAnalyticsMonthlySections(
       emptyMessage: "No watch-time data for the current filters.",
       items: metrics.minutesByMonth.map((item) => {
         const value = Math.round((item.minutes / 60) * 10) / 10
-        const monthParts = formatMonthParts(item.month)
+        const monthParts = formatAnalyticsMonthParts(item.month)
 
         return {
-          fraction: createFraction(value, watchTimeMax),
+          fraction: createAnalyticsFraction(value, watchTimeMax),
           key: item.month,
           label: monthParts.label,
           secondaryLabel: monthParts.secondaryLabel,
@@ -178,10 +132,10 @@ export function createMediaAnalyticsMonthlySections(
     {
       emptyMessage: "No spending data for the current filters.",
       items: metrics.spentByMonth.map((item) => {
-        const monthParts = formatMonthParts(item.month)
+        const monthParts = formatAnalyticsMonthParts(item.month)
 
         return {
-          fraction: createFraction(item.amount, spendingMax),
+          fraction: createAnalyticsFraction(item.amount, spendingMax),
           key: item.month,
           label: monthParts.label,
           secondaryLabel: monthParts.secondaryLabel,
@@ -195,10 +149,10 @@ export function createMediaAnalyticsMonthlySections(
     {
       emptyMessage: "No completed items for the current filters.",
       items: metrics.countByMonth.map((item) => {
-        const monthParts = formatMonthParts(item.month)
+        const monthParts = formatAnalyticsMonthParts(item.month)
 
         return {
-          fraction: createFraction(item.count, completionMax),
+          fraction: createAnalyticsFraction(item.count, completionMax),
           key: item.month,
           label: monthParts.label,
           secondaryLabel: monthParts.secondaryLabel,
@@ -210,26 +164,6 @@ export function createMediaAnalyticsMonthlySections(
       title: "Completed by Month",
     },
   ]
-}
-
-export function createRankedBreakdownData(
-  values: Record<string, number>,
-  limit = 6,
-): MediaAnalyticsBreakdownItem[] {
-  const items = Object.entries(values)
-    .filter(([, value]) => value > 0)
-    .sort((left, right) => right[1] - left[1])
-    .slice(0, limit)
-
-  const maxValue = items[0]?.[1] ?? 0
-
-  return items.map(([label, value]) => ({
-    fraction: createFraction(value, maxValue),
-    key: label,
-    label,
-    value,
-    valueLabel: formatNumber(value),
-  }))
 }
 
 export function createMediaAnalyticsBreakdownSections(

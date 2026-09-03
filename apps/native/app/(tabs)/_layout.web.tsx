@@ -49,6 +49,14 @@ export default function WebTabLayout() {
           }}
         />
         <Tabs.Screen
+          name="food"
+          options={{
+            title: APP_TAB_ITEMS.food.title,
+            tabBarIcon: ({ color, focused, size }) =>
+              renderTabBarIcon(APP_TAB_ITEMS.food.webIcon, color, size, focused),
+          }}
+        />
+        <Tabs.Screen
           name="insights"
           options={{
             title: APP_TAB_ITEMS.insights.title,
