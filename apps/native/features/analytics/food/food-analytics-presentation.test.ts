@@ -18,7 +18,7 @@ function createMetrics(overrides: Partial<FoodMetrics> = {}): FoodMetrics {
     averageServiceRating: 4.2,
     averageValueRating: 4.1,
     countByCategory: { Restaurant: 4, Cafe: 2 },
-    countByCity: { "Phnom Penh": 5, Siem Reap: 1 },
+    countByCity: { "Phnom Penh": 5, "Siem Reap": 1 },
     countByCuisine: { Khmer: 4, Thai: 2 },
     countByDiningType: { eat_in: 5, takeaway: 1 },
     countByItemCategory: { Main: 3 },
