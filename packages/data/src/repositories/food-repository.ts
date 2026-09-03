@@ -2,6 +2,7 @@ import type { AnalyticsSupabaseClient } from "../supabase/client"
 import type {
   FoodEntry,
   FoodEntryImage,
+  FoodEntryImageInsert,
   FoodEntryInsert,
   FoodEntryUpdate,
 } from "@analytics/domain"
@@ -271,6 +272,31 @@ export function createFoodRepository(client: AnalyticsSupabaseClient) {
         cuisineTypes,
         itemCategories,
       }
+    },
+
+    async insertEntryImage(input: FoodEntryImageInsert): Promise<FoodEntryImage> {
+      if (input.is_primary) {
+        const { error: unsetError } = await client
+          .from("food_entry_images" as any)
+          .update({ is_primary: false })
+          .eq("food_entry_id", input.food_entry_id)
+
+        if (unsetError) {
+          throw new Error(unsetError.message)
+        }
+      }
+
+      const { data, error } = await client
+        .from("food_entry_images" as any)
+        .insert(input)
+        .select()
+        .single()
+
+      if (error) {
+        throw new Error(error.message)
+      }
+
+      return data as unknown as FoodEntryImage
     },
 
     async getLocalPlaceSuggestions(query: string, limit = 8): Promise<FoodEntry[]> {

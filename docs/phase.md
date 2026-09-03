@@ -27,7 +27,7 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
   - native UI polish should keep shipped surfaces monochrome unless a feature specifically needs color or the user asks for it
   - the native tab bar now includes Food alongside Diary, Analytics, Profile, and Search, using a monochrome tint
   - native Insights now switch between media and food analytics with a segmented control, session-local filters, KPI cards, monthly bars, and ranked breakdowns
-  - Expo API routes now cover `check-user`, `metadata`, `metadata/search`, `omdb`, `place-search`, `place-details`, `clean-data`, and `execute-actions`
+  - Expo API routes now cover `check-user`, `metadata`, `metadata/search`, `omdb`, `place-search`, `place-details`, `place-photo`, `clean-data`, and `execute-actions`
 
 ## Completed So Far
 
@@ -78,6 +78,7 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
   - `omdb`
   - `maps/place-search`
   - `maps/place-details`
+  - `maps/place-photo`
   - `clean-data`
   - `execute-actions`
 - Shared repositories for media, food, and storage were added to support Next removal.
@@ -111,16 +112,16 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
   - detail loading with images
   - create, update, and delete
   - local-only place suggestions from existing entries
+  - Google fallback autocomplete plus place-detail autofill
+  - food-images upload and primary-image insert
   - field option loading for cuisines, categories, cities, and item categories
 - Current shipped native food scope covers:
   - month calendar with previous/next/today navigation in the native header
   - selected-day grouped list with quick add
-  - route-based detail screen with edit, log again, delete, and outbound maps/website/instagram actions
-  - form-sheet add/edit flows split into place, ratings, classification, items, and notes sections
+  - route-based detail screen with edit, log again, delete, outbound maps/website/instagram actions, and copy address/maps-link actions
+  - form-sheet add/edit flows split into place, photos, ratings, classification, items, and notes sections
+  - Google Places fallback search on create, Maps URL autofill, and place-photo ingest via the Expo photo proxy
 - Deferred within Phase 5:
-  - Google fallback autocomplete
-  - Google detail autofill from search, place ID, or Maps URL
-  - place-photo ingestion
   - item photo flows
   - crop/manual image workflows
 
@@ -138,9 +139,11 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
   - KPI cards for visits, spend, average rating, top city, top food type, and would-return rate
   - native monthly bar sections for visits and spending
   - ranked native breakdown sections for cuisine, city, food type, and dining
+  - tappable monthly bars and ranked rows that open a place-grouped visit drill-down and push into food entry detail
 - Deferred within Phase 6:
   - AI query and action flows
-  - remaining food chart/drill-down parity beyond the first native slice
+  - remaining food chart parity beyond the shipped native slice
+  - media analytics drill-down
   - any remaining chart polish or parity work beyond the shipped media and food analytics slices
 
 ## Deletion Policy
@@ -190,8 +193,9 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | `/api/metadata` | Metadata fetch and merge | Expo API route | 3 | In progress | Expo route scaffold added |
 | `/api/metadata/search` | Search autocomplete | Expo API route | 3 | In progress | Expo route scaffold added |
 | `/api/omdb` | OMDB proxy | Expo API route | 3 | Completed | Next mirror deleted; Expo route remains the supported implementation |
-| `/api/maps/place-search` | Google place search | Expo API route | 3 | In progress | Expo route scaffold added |
-| `/api/maps/place-details` | Google place detail/autofill | Expo API route | 3 | In progress | Expo route scaffold added |
+| `/api/maps/place-search` | Google place search | Expo API route | 3 | In progress | Native food create flow now uses the Expo search route as a Google fallback |
+| `/api/maps/place-details` | Google place detail/autofill | Expo API route | 3 | In progress | Native editor now autofills from suggestions and Maps URLs; photos are resource names only |
+| `/api/maps/place-photo` | Google place photo proxy | Expo API route | 3 / 5 | In progress | Proxies Places photo media with the server key so native never stores keyed URLs |
 | `/api/clean-data` | AI CSV cleaning | Expo API route | 6 | In progress | Next mirror deleted; Expo route remains while native UI is still pending |
 | `/api/upload` | File upload proxy | Direct Supabase / signed upload | 3 | Planned | Delete legacy route in Phase 3 once native upload path is verified |
 | `/auth/callback` | Web auth callback | Deleted | 2 | Completed | Removed with the OTP-only Expo auth cutover |
@@ -298,18 +302,18 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | Edit food entry | `FoodAddDialog` | Native sheet | 5 | In progress | Native edit sheet now ships |
 | Duplicate/log again | detail dialog | Native action + template form | 5 | In progress | Duplicate drafts now flow through shared domain/provider helpers |
 | Delete food entry | detail dialog | Native action + shared repository | 5 | In progress | Native destructive action now ships from detail |
-| Local-first restaurant autocomplete | `useFoodPlaceAutocomplete` | Shared hook + native UI | 5 | In progress | Native form now suggests only prior local places in this slice |
-| Google Maps fallback autocomplete | place-search route | Expo API route + native UI | 3 / 5 | In progress | Route scaffold added |
+| Local-first restaurant autocomplete | `useFoodPlaceAutocomplete` | Shared hook + native UI | 5 | In progress | Native form still prefers prior local places and only asks Google when fewer than 3 local matches |
+| Google Maps fallback autocomplete | place-search route | Expo API route + native UI | 3 / 5 | In progress | Native create flow now appends Google results under the local threshold |
 | Keyboard navigable autocomplete | current web UI | Native suggestion list | 5 | Planned | Native focus patterns differ |
-| Google detail autofill from suggestion | place-details route | Expo API route + native form | 5 | Planned | |
-| Google detail autofill from Maps URL | place-details route | Expo API route + native form | 5 | Planned | |
-| Google detail autofill from Place ID | place-details route | Expo API route + native form | 5 | Planned | |
-| Google short-link expansion | place-details route | Expo API route | 5 | Planned | |
-| Address parsing | place-details route, utils | Shared utility + Expo API route | 5 | Planned | |
-| Suggested category inference | place inference utils | Shared utility | 5 | Planned | |
-| Suggested cuisine inference | place inference utils | Shared utility | 5 | Planned | |
-| Google Places photo ingestion | place-details route | Expo API route + native image flow | 5 | Planned | |
-| Website/price/maps URL autofill | place-details route | Expo API route + native form | 5 | Planned | |
+| Google detail autofill from suggestion | place-details route | Expo API route + native form | 5 | In progress | Selecting a Google result now fills the native form from place-details |
+| Google detail autofill from Maps URL | place-details route | Expo API route + native form | 5 | In progress | Native Maps URL field debounces autofill for Google Maps and short links |
+| Google detail autofill from Place ID | place-details route | Expo API route + native form | 5 | In progress | Google suggestion selection now posts the place ID to place-details |
+| Google short-link expansion | place-details route | Expo API route | 5 | In progress | Expo place-details already expands `goo.gl` / `maps.app.goo.gl` before lookup |
+| Address parsing | place-details route, utils | Shared utility + Expo API route | 5 | In progress | Native autofill now applies neighborhood, city, and country from place-details |
+| Suggested category inference | place inference utils | Shared utility | 5 | In progress | Native autofill now applies suggested category, including Cafe → Café |
+| Suggested cuisine inference | place inference utils | Shared utility | 5 | In progress | Native autofill now merges suggested cuisines into the form chips |
+| Google Places photo ingestion | place-details route | Expo API route + native image flow | 5 | In progress | Details return photo resource names; native previews and saves through the place-photo proxy |
+| Website/price/maps URL autofill | place-details route | Expo API route + native form | 5 | In progress | Native form now maps Google `"1"`–`"4"` onto `$`–`$$$$` chips |
 | Category capture | food form | Native form + shared types | 5 | In progress | Native editor now captures category chips |
 | Branch capture | food form | Native form + shared types | 5 | In progress | Native editor now captures branch |
 | Cuisine types capture | food form | Native form + shared types | 5 | In progress | Native editor now captures cuisine chips |
@@ -334,21 +338,22 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | Website | food form | Native form | 5 | In progress | Native editor and detail now surface website |
 | Notes | food form/detail | Native form/detail | 5 | In progress | Native notes section now ships |
 | Location details | food form/detail | Native form/detail | 5 | In progress | Address, city, neighborhood, and maps URL now ship |
-| Place photo upload | image inputs | Direct storage upload + native picker | 5 | Planned | |
+| Place photo upload | image inputs | Direct storage upload + native picker | 5 | In progress | Native editor can add library photos and upload them to `food-images` on save |
+| Place photo capture from camera | image inputs | Native camera/picker flow | 5 | Planned | |
 | Place photo capture from camera | image inputs | Native camera/picker flow | 5 | Planned | |
 | HEIC/HEIF to JPEG conversion | heic utils | Native image processing helper | 5 | Planned | |
 | Client-side crop for place photos | crop dialog | Native image editing flow | 5 | Planned | |
 | Item photo upload | image inputs | Direct storage upload + native picker | 5 | Planned | |
 | Client-side crop for item photos | crop dialog | Native image editing flow | 5 | Planned | |
-| Primary image selection | food form | Native image management UI | 5 | Planned | |
-| Save Google remote photos alongside local uploads | food form/detail | Native image management UI | 5 | Planned | |
+| Primary image selection | food form | Native image management UI | 5 | In progress | First photo in the native strip is saved as primary |
+| Save Google remote photos alongside local uploads | food form/detail | Native image management UI | 5 | In progress | Google previews are fetched through the photo proxy and stored in `food-images`, never as keyed URLs |
 | Large gallery details view | `FoodDetailsDialog` | Native detail screen | 5 | Planned | |
 | Image carousel | `food-gallery` | Native pager/carousel | 5 | Planned | |
 | Overview tab | detail dialog | Native segmented/detail section | 5 | Planned | |
 | Details tab | detail dialog | Native segmented/detail section | 5 | Planned | |
 | Notes tab | detail dialog | Native segmented/detail section | 5 | Planned | |
-| Address copy action | detail dialog | Native detail action | 5 | Planned | |
-| Google Maps link copy action | detail dialog | Native detail action | 5 | Planned | |
+| Address copy action | detail dialog | Native detail action | 5 | In progress | Native detail now copies address with haptic success |
+| Google Maps link copy action | detail dialog | Native detail action | 5 | In progress | Native detail now copies the Maps link with haptic success |
 | Visual badges for category/dining/cuisine/tags | detail dialog | Native detail UI | 5 | Planned | |
 
 ### Food analytics
@@ -376,8 +381,8 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | Chart: top cuisines | food analytics charts | Native chart renderer | 6 | In progress | Ranked cuisine breakdown now ships natively |
 | Chart: food type breakdown | food analytics charts | Native chart renderer | 6 | In progress | Ranked food-type breakdown now ships natively |
 | Chart: place category breakdown | food analytics charts | Native chart renderer | 6 | Planned | |
-| Drill-down mode | analytics client | Native interactive chart drill-down | 6 | Planned | |
-| Drill-down grouped by place with visit history | analytics client | Native detail/drill sheet | 6 | Planned | |
+| Drill-down mode | analytics client | Native interactive chart drill-down | 6 | In progress | Native food monthly bars and ranked rows now open a drill-down list |
+| Drill-down grouped by place with visit history | analytics client | Native detail/drill sheet | 6 | In progress | Native food drill-down groups visits by place and opens `/food/entry/:id` |
 
 ### AI features
 
@@ -441,7 +446,8 @@ Full migration from Next.js to Expo SDK 55, with Expo Router for native screens 
 | `app/api/metadata/search/route.ts` | Expo metadata search route is verified | Not removed | Retained because the remaining Next AI/media edit flows still depend on it |
 | `app/api/omdb/route.ts` | Expo OMDB route is verified | Removed | Deleted after confirming no retained web surface called the direct OMDB mirror |
 | `app/api/maps/place-search/route.ts` | Expo place-search route is verified | Not removed | Retained because `/food/analytics` still uses `FoodAddDialog` autocomplete |
-| `app/api/maps/place-details/route.ts` | Expo place-details route is verified | Not removed | Retained because `/food/analytics` still uses `FoodAddDialog` autofill |
+| `app/api/maps/place-details/route.ts` | Expo place-details route is verified | Not removed | Retained because `/food/analytics` still uses `FoodAddDialog` autofill; Expo details now return photo resource names instead of keyed media URLs |
+| Expo `maps/place-photo` | Native place photos need a key-safe proxy | Added | No Next equivalent; native previews and uploads go through this route |
 | `app/api/clean-data/route.ts` | Expo clean-data route is verified | Removed | Deleted after confirming no retained web surface called the Next mirror |
 | `app/api/execute-actions/route.ts` | Expo execute-actions route is verified for shipped action paths | Not removed | Retained because the remaining Next AI dialog still posts to it |
 | `app/api/ai-query/route.ts` | Native AI query UI is not shipped yet | Not removed | Retain until the Next AI dialog and route are removed together |

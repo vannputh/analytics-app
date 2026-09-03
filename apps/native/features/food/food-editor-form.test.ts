@@ -4,6 +4,7 @@ import { describe, it } from "node:test"
 import type { FoodEntry } from "@analytics/domain"
 
 import {
+  applyPlaceDetailsPatch,
   applyPlaceSuggestion,
   buildFoodPayload,
   createEmptyFormState,
@@ -93,5 +94,30 @@ describe("food editor form helpers", () => {
     assert.equal(next.visitDate, "2026-03-11")
     assert.deepEqual(toggleValue(["Khmer"], "Thai"), ["Khmer", "Thai"])
     assert.deepEqual(toggleValue(["Khmer", "Thai"], "Khmer"), ["Thai"])
+  })
+
+  it("maps Google place details onto form chips without wiping the visit date", () => {
+    const current = createEmptyFormState("2026-03-11")
+    const next = applyPlaceDetailsPatch(current, {
+      name: "Noodle Bar",
+      address: "Street 308",
+      websiteUrl: "https://noodle.example",
+      neighborhood: "BKK1",
+      city: "Phnom Penh",
+      country: "Cambodia",
+      priceLevel: "$$",
+      googleMapsUrl: "https://maps.google.com/?cid=1",
+      latitude: 11.55,
+      longitude: 104.92,
+      category: "Café",
+      cuisineTypes: ["Khmer", "Thai"],
+      photos: ["places/abc/photos/one"],
+    })
+
+    assert.equal(next.name, "Noodle Bar")
+    assert.equal(next.priceLevel, "$$")
+    assert.equal(next.category, "Café")
+    assert.equal(next.visitDate, "2026-03-11")
+    assert.deepEqual(next.cuisineTypes, ["Khmer", "Thai"])
   })
 })

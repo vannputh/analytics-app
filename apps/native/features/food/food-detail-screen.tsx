@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Alert, PlatformColor, ScrollView, Text, View } from "react-native"
 
+import * as Clipboard from "expo-clipboard"
 import * as Haptics from "expo-haptics"
 import { Image } from "expo-image"
 import * as Linking from "expo-linking"
@@ -95,6 +96,18 @@ async function openExternalUrl(url: string, label: string) {
     await Linking.openURL(url)
   } catch {
     Alert.alert("Unable to open link", `Could not open the ${label.toLowerCase()} link.`)
+  }
+}
+
+async function copyText(value: string) {
+  try {
+    await Clipboard.setStringAsync(value)
+
+    if (process.env.EXPO_OS === "ios") {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    }
+  } catch {
+    Alert.alert("Unable to copy", "Could not copy that value to the clipboard.")
   }
 }
 
@@ -267,6 +280,26 @@ export function FoodDetailScreen({ entryId }: { entryId: string }) {
                     `https://instagram.com/${currentEntry.instagram_handle!.replace(/^@/, "")}`,
                     "Instagram",
                   )
+                }}
+                size="compact"
+                variant="chip"
+              />
+            ) : null}
+            {currentEntry.address ? (
+              <MediaButton
+                label="Copy Address"
+                onPress={() => {
+                  void copyText(currentEntry.address!)
+                }}
+                size="compact"
+                variant="chip"
+              />
+            ) : null}
+            {currentEntry.google_maps_url ? (
+              <MediaButton
+                label="Copy Maps Link"
+                onPress={() => {
+                  void copyText(currentEntry.google_maps_url!)
                 }}
                 size="compact"
                 variant="chip"

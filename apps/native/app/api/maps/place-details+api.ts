@@ -1,3 +1,8 @@
+import {
+  extractGooglePlacePhotoNames,
+  mapGooglePriceLevelToChip,
+} from "@analytics/domain"
+
 import type { FoodPlaceDetailsRequest, FoodPlaceDetailsResponse } from "../../../../../lib/food-place-types"
 import {
   inferCategoryFromPlaceTypes,
@@ -240,20 +245,8 @@ export async function POST(request: Request) {
       )
     }
 
-    const priceLevelMap: Record<string, string> = {
-      PRICE_LEVEL_INEXPENSIVE: "1",
-      PRICE_LEVEL_MODERATE: "2",
-      PRICE_LEVEL_EXPENSIVE: "3",
-      PRICE_LEVEL_VERY_EXPENSIVE: "4",
-    }
-
     const { neighborhood, city, country } = getAddressFields(placeData.addressComponents)
-    const photoUrls: string[] = []
-
-    for (const photo of (placeData.photos || []).slice(0, 5)) {
-      if (!photo.name) continue
-      photoUrls.push(`https://places.googleapis.com/v1/${photo.name}/media?maxWidthPx=800&key=${apiKey}`)
-    }
+    const photos = extractGooglePlacePhotoNames(placeData.photos)
 
     const latitude = placeData.location?.latitude ?? placeData.location?.lat ?? null
     const longitude = placeData.location?.longitude ?? placeData.location?.lng ?? null
@@ -271,12 +264,12 @@ export async function POST(request: Request) {
       name: normalizedName,
       address: normalizedAddress,
       website: normalizeText(placeData.websiteUri),
-      priceLevel: priceLevelMap[placeData.priceLevel || ""] || null,
+      priceLevel: mapGooglePriceLevelToChip(placeData.priceLevel) || null,
       neighborhood,
       city,
       country: country || "Cambodia",
       googleMapsUrl,
-      photos: photoUrls.length > 0 ? photoUrls : null,
+      photos: photos.length > 0 ? photos : null,
       placeId: placeData.id || placeId,
       latitude,
       longitude,

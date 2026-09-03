@@ -7,6 +7,7 @@ import {
   filterFoodEntriesByDrillDown,
   filterFoodEntriesForAnalytics,
   groupFoodEntriesByPlace,
+  mapFoodAnalyticsChartItemToDrillDown,
   type FoodAnalyticsDrillDown,
 } from "./food-analytics"
 import { defaultFoodFilterState } from "./food-types"
@@ -116,5 +117,33 @@ describe("food analytics helpers", () => {
       groups.find((group) => group.placeName === "Rice House")?.entries.map((entry) => entry.id),
       ["2", "1"],
     )
+  })
+
+  it("maps analytics chart section keys onto stored drill-down dimensions", () => {
+    assert.deepEqual(
+      mapFoodAnalyticsChartItemToDrillDown("visits", { key: "2026-01", label: "Jan" }),
+      { dimension: "month", label: "Jan", value: "2026-01" },
+    )
+    assert.deepEqual(
+      mapFoodAnalyticsChartItemToDrillDown("spending", { key: "2026-02", label: "Feb" }),
+      { dimension: "month", label: "Feb", value: "2026-02" },
+    )
+    assert.deepEqual(
+      mapFoodAnalyticsChartItemToDrillDown("cuisines", { key: "Khmer", label: "Khmer" }),
+      { dimension: "cuisine", label: "Khmer", value: "Khmer" },
+    )
+    assert.deepEqual(
+      mapFoodAnalyticsChartItemToDrillDown("cities", { key: "Phnom Penh", label: "Phnom Penh" }),
+      { dimension: "city", label: "Phnom Penh", value: "Phnom Penh" },
+    )
+    assert.deepEqual(
+      mapFoodAnalyticsChartItemToDrillDown("categories", { key: "Restaurant", label: "Restaurant" }),
+      { dimension: "category", label: "Restaurant", value: "Restaurant" },
+    )
+    assert.deepEqual(
+      mapFoodAnalyticsChartItemToDrillDown("dining", { key: "eat_in", label: "Dine in" }),
+      { dimension: "diningType", label: "Dine in", value: "eat_in" },
+    )
+    assert.equal(mapFoodAnalyticsChartItemToDrillDown("unknown", { key: "x", label: "x" }), null)
   })
 })

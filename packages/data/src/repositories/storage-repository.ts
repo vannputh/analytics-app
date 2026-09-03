@@ -18,6 +18,15 @@ export interface MediaPosterUploadInput {
   userId: string
 }
 
+export interface FoodPlaceImageUploadInput {
+  bucket?: string
+  contentType: string
+  entryId: string
+  file: ArrayBuffer
+  fileName?: string | null
+  now?: number
+}
+
 function sanitizeFileBaseName(value: string) {
   return value
     .trim()
@@ -66,6 +75,16 @@ export function buildMediaPosterStoragePath({
   return `${userId}/${baseName}-${now}.${extension}`
 }
 
+export function buildFoodPlaceImageStoragePath({
+  contentType,
+  entryId,
+  fileName,
+  now = Date.now(),
+}: Omit<FoodPlaceImageUploadInput, "bucket" | "file">) {
+  const extension = inferFileExtension(contentType, fileName)
+  return `${entryId}/place_${now}.${extension}`
+}
+
 export function createStorageRepository(client: AnalyticsSupabaseClient) {
   return {
     async uploadPublicFile({
@@ -107,6 +126,29 @@ export function createStorageRepository(client: AnalyticsSupabaseClient) {
         now,
         title,
         userId,
+      })
+
+      return this.uploadPublicFile({
+        bucket,
+        path,
+        file,
+        contentType,
+      })
+    },
+
+    async uploadFoodPlaceImage({
+      bucket = "food-images",
+      contentType,
+      entryId,
+      file,
+      fileName,
+      now,
+    }: FoodPlaceImageUploadInput) {
+      const path = buildFoodPlaceImageStoragePath({
+        contentType,
+        entryId,
+        fileName,
+        now,
       })
 
       return this.uploadPublicFile({

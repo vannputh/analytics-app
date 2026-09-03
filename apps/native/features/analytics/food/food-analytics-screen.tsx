@@ -1,6 +1,10 @@
 import { PlatformColor, RefreshControl, Text, View } from "react-native"
 
+import * as Haptics from "expo-haptics"
+import { router } from "expo-router"
+
 import { useFoodAnalytics } from "@/features/analytics/food/food-analytics-provider"
+import { FoodAnalyticsDrillDownList } from "@/features/analytics/food/food-analytics-drilldown"
 import { MediaAnalyticsKpiGrid } from "@/features/analytics/media/media-analytics-kpi-grid"
 import {
   MediaAnalyticsBreakdownSections,
@@ -15,6 +19,10 @@ export function FoodAnalyticsScreen() {
   const {
     activeFilterCount,
     breakdownSections,
+    clearDrillDown,
+    drillDown,
+    drillDownEntries,
+    drillDownGroups,
     error,
     filteredCount,
     hasActiveFilters,
@@ -24,8 +32,17 @@ export function FoodAnalyticsScreen() {
     refreshEntries,
     refreshing,
     resetFilters,
+    selectChartItem,
     totalCount,
   } = useFoodAnalytics()
+
+  function handleChartItemPress(sectionKey: string, item: { key: string; label: string }) {
+    if (process.env.EXPO_OS === "ios") {
+      void Haptics.selectionAsync()
+    }
+
+    selectChartItem(sectionKey, item)
+  }
 
   return (
     <MediaScreenScrollView
@@ -107,11 +124,19 @@ export function FoodAnalyticsScreen() {
             <MediaButton label="Reset Filters" onPress={resetFilters} size="compact" variant="primary" />
           </View>
         </MediaSurface>
+      ) : drillDown ? (
+        <FoodAnalyticsDrillDownList
+          drillDown={drillDown}
+          groups={drillDownGroups}
+          onClear={clearDrillDown}
+          onOpenEntry={(entryId) => router.push(`/food/entry/${entryId}`)}
+          visitCount={drillDownEntries.length}
+        />
       ) : (
         <>
           <MediaAnalyticsKpiGrid items={kpis} />
-          <MediaAnalyticsMonthlySections sections={monthlySections} />
-          <MediaAnalyticsBreakdownSections sections={breakdownSections} />
+          <MediaAnalyticsMonthlySections onItemPress={handleChartItemPress} sections={monthlySections} />
+          <MediaAnalyticsBreakdownSections onItemPress={handleChartItemPress} sections={breakdownSections} />
         </>
       )}
     </MediaScreenScrollView>

@@ -126,10 +126,6 @@ export function createFoodAnalyticsMonthlySections(
 export function createFoodAnalyticsBreakdownSections(
   metrics: FoodMetrics,
 ): AnalyticsBreakdownSectionModel[] {
-  const diningCounts = Object.fromEntries(
-    Object.entries(metrics.countByDiningType).map(([key, value]) => [formatDiningLabel(key), value]),
-  )
-
   return [
     {
       emptyMessage: "No cuisine data for the current filters.",
@@ -151,7 +147,10 @@ export function createFoodAnalyticsBreakdownSections(
     },
     {
       emptyMessage: "No dining-type data for the current filters.",
-      items: createRankedBreakdownData(diningCounts),
+      items: createRankedBreakdownData(metrics.countByDiningType).map((item) => ({
+        ...item,
+        label: formatDiningLabel(item.key),
+      })),
       key: "dining",
       title: "Dining",
     },

@@ -10,7 +10,12 @@ import {
 } from "react"
 
 import { createFoodRepository } from "@analytics/data"
-import type { FoodEntry, FoodFilterState, FoodMetrics } from "@analytics/domain"
+import type { FoodAnalyticsDrillDown, FoodEntry, FoodFilterState, FoodMetrics } from "@analytics/domain"
+import {
+  filterFoodEntriesByDrillDown,
+  groupFoodEntriesByPlace,
+  mapFoodAnalyticsChartItemToDrillDown,
+} from "@analytics/domain"
 import { useFoodMetrics } from "@analytics/hooks"
 
 import {
@@ -33,6 +38,10 @@ import { supabase } from "@/lib/supabase"
 
 interface FoodAnalyticsContextValue extends DerivedFoodAnalyticsState {
   breakdownSections: AnalyticsBreakdownSectionModel[]
+  clearDrillDown(): void
+  drillDown: FoodAnalyticsDrillDown | null
+  drillDownEntries: FoodEntry[]
+  drillDownGroups: ReturnType<typeof groupFoodEntriesByPlace>
   error: string | null
   filters: FoodFilterState
   kpis: AnalyticsKpiModel[]
@@ -42,6 +51,7 @@ interface FoodAnalyticsContextValue extends DerivedFoodAnalyticsState {
   refreshEntries(): Promise<void>
   refreshing: boolean
   resetFilters(): void
+  selectChartItem(sectionKey: string, item: { key: string; label: string }): void
   setFilters: Dispatch<SetStateAction<FoodFilterState>>
 }
 
@@ -50,6 +60,7 @@ const FoodAnalyticsContext = createContext<FoodAnalyticsContextValue | null>(nul
 export function FoodAnalyticsProvider({ children }: { children: React.ReactNode }) {
   const [allEntries, setAllEntries] = useState<FoodEntry[]>([])
   const [filters, setFilters] = useState<FoodFilterState>(createDefaultFoodAnalyticsFilters)
+  const [drillDown, setDrillDown] = useState<FoodAnalyticsDrillDown | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -91,6 +102,14 @@ export function FoodAnalyticsProvider({ children }: { children: React.ReactNode 
     () => deriveFoodAnalyticsState(allEntries, filters),
     [allEntries, filters],
   )
+  const drillDownEntries = useMemo(
+    () => (drillDown ? filterFoodEntriesByDrillDown(derivedState.filteredEntries, drillDown) : []),
+    [derivedState.filteredEntries, drillDown],
+  )
+  const drillDownGroups = useMemo(
+    () => (drillDown ? groupFoodEntriesByPlace(drillDownEntries) : []),
+    [drillDown, drillDownEntries],
+  )
   const metrics = useFoodMetrics(derivedState.filteredEntries)
   const kpis = useMemo(() => createFoodAnalyticsKpis(metrics), [metrics])
   const monthlySections = useMemo(() => createFoodAnalyticsMonthlySections(metrics), [metrics])
@@ -103,10 +122,25 @@ export function FoodAnalyticsProvider({ children }: { children: React.ReactNode 
     setFilters(createDefaultFoodAnalyticsFilters())
   }, [])
 
+  const clearDrillDown = useCallback(() => {
+    setDrillDown(null)
+  }, [])
+
+  const selectChartItem = useCallback((sectionKey: string, item: { key: string; label: string }) => {
+    const nextDrillDown = mapFoodAnalyticsChartItemToDrillDown(sectionKey, item)
+    if (nextDrillDown) {
+      setDrillDown(nextDrillDown)
+    }
+  }, [])
+
   const value = useMemo<FoodAnalyticsContextValue>(
     () => ({
       ...derivedState,
       breakdownSections,
+      clearDrillDown,
+      drillDown,
+      drillDownEntries,
+      drillDownGroups,
       error,
       filters,
       kpis,
@@ -116,11 +150,16 @@ export function FoodAnalyticsProvider({ children }: { children: React.ReactNode 
       refreshEntries: () => refreshEntries({ silent: true }),
       refreshing,
       resetFilters,
+      selectChartItem,
       setFilters,
     }),
     [
       breakdownSections,
+      clearDrillDown,
       derivedState,
+      drillDown,
+      drillDownEntries,
+      drillDownGroups,
       error,
       filters,
       kpis,
@@ -130,6 +169,7 @@ export function FoodAnalyticsProvider({ children }: { children: React.ReactNode 
       refreshEntries,
       refreshing,
       resetFilters,
+      selectChartItem,
     ],
   )
 

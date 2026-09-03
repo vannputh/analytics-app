@@ -1,4 +1,4 @@
-import type { FoodEntry, FoodEntryInsert } from "@analytics/domain"
+import type { FoodEntry, FoodEntryInsert, FoodPlaceAutofillPatch } from "@analytics/domain"
 
 import { formatLocalDateKey, parseCurrencyInput } from "@/features/food/food-ui"
 
@@ -229,5 +229,29 @@ export function applyPlaceSuggestion(form: FoodFormState, entry: FoodEntry): Foo
     websiteUrl: entry.website_url ?? form.websiteUrl,
     cuisineTypes: entry.cuisine_type?.length ? entry.cuisine_type : form.cuisineTypes,
     diningType: entry.dining_type ?? form.diningType,
+    priceLevel: entry.price_level ?? form.priceLevel,
+  }
+}
+
+export function applyPlaceDetailsPatch(
+  form: FoodFormState,
+  patch: FoodPlaceAutofillPatch,
+): FoodFormState {
+  return {
+    ...form,
+    name: patch.name || form.name,
+    address: patch.address || form.address,
+    websiteUrl: patch.websiteUrl || form.websiteUrl,
+    neighborhood: patch.neighborhood ?? form.neighborhood,
+    city: patch.city ?? form.city,
+    country: patch.country ?? form.country,
+    priceLevel: patch.priceLevel ?? form.priceLevel,
+    googleMapsUrl: patch.googleMapsUrl || form.googleMapsUrl,
+    latitude: typeof patch.latitude === "number" ? String(patch.latitude) : form.latitude,
+    longitude: typeof patch.longitude === "number" ? String(patch.longitude) : form.longitude,
+    category: form.category.trim() ? form.category : patch.category ?? form.category,
+    cuisineTypes: patch.cuisineTypes.length
+      ? Array.from(new Set([...form.cuisineTypes, ...patch.cuisineTypes]))
+      : form.cuisineTypes,
   }
 }

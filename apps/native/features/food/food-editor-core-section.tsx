@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native"
 
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker"
 
-import type { FoodEntry } from "@analytics/domain"
+import type { MergedFoodPlaceSuggestion } from "@analytics/domain"
 
 import { FoodChoiceRow, FoodField } from "@/features/food/food-editor-primitives"
 import type { FoodFormState } from "@/features/food/food-editor-form"
@@ -10,6 +10,17 @@ import { formatReadableDate } from "@/features/food/food-ui"
 import { MediaSurface } from "@/features/media/media-surface"
 import { MediaTextField } from "@/features/media/primitives/media-text-field"
 import { MEDIA_FORM_FILL, MEDIA_PRIMARY_TINT, MEDIA_PRIMARY_TINT_MUTED } from "@/features/media/media-ui"
+
+function getSuggestionCaption(suggestion: MergedFoodPlaceSuggestion) {
+  if (suggestion.source === "google") {
+    return suggestion.subtitle || suggestion.address || "Google Places"
+  }
+
+  return (
+    [suggestion.entry.category, suggestion.entry.city, suggestion.entry.address].filter(Boolean).join(" · ") ||
+    "From your diary"
+  )
+}
 
 export function FoodEditorCoreSection({
   form,
@@ -33,11 +44,11 @@ export function FoodEditorCoreSection({
   onDateChange(event: DateTimePickerEvent, nextDate?: Date): void
   onNameBlur(): void
   onNameFocus(): void
-  onSelectSuggestion(entry: FoodEntry): void
+  onSelectSuggestion(suggestion: MergedFoodPlaceSuggestion): void
   onToggleDatePicker(): void
   onUpdate<K extends keyof FoodFormState>(key: K, value: FoodFormState[K]): void
   showDatePicker: boolean
-  suggestions: FoodEntry[]
+  suggestions: MergedFoodPlaceSuggestion[]
   suggestionsLoading: boolean
   templateEntryId?: string
   visitedDate: Date
@@ -66,18 +77,18 @@ export function FoodEditorCoreSection({
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <ActivityIndicator color={MEDIA_PRIMARY_TINT} size="small" />
             <Text selectable style={{ fontSize: 13, color: MEDIA_PRIMARY_TINT_MUTED }}>
-              Looking up recent places...
+              Looking up places...
             </Text>
           </View>
         ) : null}
 
         {nameFocused && suggestions.length > 0 ? (
           <View style={{ gap: 8 }}>
-            {suggestions.map((entry) => (
+            {suggestions.map((suggestion) => (
               <Pressable
-                key={entry.id}
+                key={suggestion.id}
                 accessibilityRole="button"
-                onPress={() => onSelectSuggestion(entry)}
+                onPress={() => onSelectSuggestion(suggestion)}
                 style={{
                   gap: 4,
                   borderRadius: 18,
@@ -87,10 +98,13 @@ export function FoodEditorCoreSection({
                 }}
               >
                 <Text selectable style={{ fontSize: 15, fontWeight: "700", color: MEDIA_PRIMARY_TINT }}>
-                  {entry.branch ? `${entry.name} - ${entry.branch}` : entry.name}
+                  {suggestion.branch ? `${suggestion.name} - ${suggestion.branch}` : suggestion.name}
                 </Text>
                 <Text selectable style={{ fontSize: 13, lineHeight: 18, color: MEDIA_PRIMARY_TINT_MUTED }}>
-                  {[entry.category, entry.city, entry.address].filter(Boolean).join(" · ") || "Recent place"}
+                  {getSuggestionCaption(suggestion)}
+                </Text>
+                <Text selectable style={{ fontSize: 12, fontWeight: "700", color: MEDIA_PRIMARY_TINT_MUTED }}>
+                  {suggestion.source === "google" ? "Google Places" : "From your diary"}
                 </Text>
               </Pressable>
             ))}
@@ -145,10 +159,12 @@ export function FoodEditorCoreSection({
 }
 
 export function FoodEditorPlaceSection({
+  autofillMessage,
   categoryOptions,
   form,
   onUpdate,
 }: {
+  autofillMessage?: string | null
   categoryOptions: string[]
   form: FoodFormState
   onUpdate<K extends keyof FoodFormState>(key: K, value: FoodFormState[K]): void
@@ -227,6 +243,11 @@ export function FoodEditorPlaceSection({
           placeholder="https://maps.google.com/..."
           value={form.googleMapsUrl}
         />
+        {autofillMessage ? (
+          <Text selectable style={{ fontSize: 13, color: MEDIA_PRIMARY_TINT_MUTED }}>
+            {autofillMessage}
+          </Text>
+        ) : null}
       </FoodField>
 
       <View style={{ flexDirection: "row", gap: 12 }}>

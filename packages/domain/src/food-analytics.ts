@@ -59,6 +59,47 @@ export interface FoodAnalyticsPlaceGroup {
   placeName: string
 }
 
+export type FoodAnalyticsChartSectionKey =
+  | "visits"
+  | "spending"
+  | "cuisines"
+  | "cities"
+  | "categories"
+  | "dining"
+
+const FOOD_ANALYTICS_CHART_DIMENSIONS: Record<
+  FoodAnalyticsChartSectionKey,
+  FoodAnalyticsDrillDownDimension
+> = {
+  visits: "month",
+  spending: "month",
+  cuisines: "cuisine",
+  cities: "city",
+  categories: "category",
+  dining: "diningType",
+}
+
+export function isFoodAnalyticsChartSectionKey(
+  value: string,
+): value is FoodAnalyticsChartSectionKey {
+  return value in FOOD_ANALYTICS_CHART_DIMENSIONS
+}
+
+export function mapFoodAnalyticsChartItemToDrillDown(
+  sectionKey: string,
+  item: { key: string; label: string },
+): FoodAnalyticsDrillDown | null {
+  if (!isFoodAnalyticsChartSectionKey(sectionKey) || !item.key) {
+    return null
+  }
+
+  return {
+    dimension: FOOD_ANALYTICS_CHART_DIMENSIONS[sectionKey],
+    label: item.label,
+    value: item.key,
+  }
+}
+
 function getTopEntry(record: Record<string, number>): string | null {
   const entries = Object.entries(record)
   if (entries.length === 0) return null

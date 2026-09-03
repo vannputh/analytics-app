@@ -342,4 +342,21 @@ describe("media repository services", () => {
     assert.equal(result.publicUrl, "https://storage.example/images/user-1/arrival-999.jpg")
     assert.equal(fake.storageUploads.length, 1)
   })
+
+  it("uploads food place images into the food-images bucket", async () => {
+    const fake = createFakeClient()
+    const storageRepository = createStorageRepository(fake.client)
+
+    const result = await storageRepository.uploadFoodPlaceImage({
+      entryId: "entry-1",
+      fileName: "place.jpg",
+      contentType: "image/jpeg",
+      file: new Uint8Array([1, 2, 3]).buffer,
+      now: 1234,
+    })
+
+    assert.equal(result.path, "entry-1/place_1234.jpg")
+    assert.equal(result.publicUrl, "https://storage.example/food-images/entry-1/place_1234.jpg")
+    assert.equal(fake.storageUploads[0]?.bucket, "food-images")
+  })
 })

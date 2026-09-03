@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import type { FoodMetrics } from "@analytics/domain"
+import { mapFoodAnalyticsChartItemToDrillDown } from "@analytics/domain"
 
 import {
   createFoodAnalyticsBreakdownSections,
@@ -84,6 +85,11 @@ describe("native food analytics presentation", () => {
     const dining = sections.find((section) => section.key === "dining")
 
     assert.equal(dining?.items[0]?.label, "Dine in")
+    assert.equal(dining?.items[0]?.key, "eat_in")
     assert.equal(dining?.items[0]?.value, 5)
+    assert.deepEqual(
+      mapFoodAnalyticsChartItemToDrillDown("dining", dining!.items[0]!),
+      { dimension: "diningType", label: "Dine in", value: "eat_in" },
+    )
   })
 })

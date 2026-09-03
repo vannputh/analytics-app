@@ -1,8 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 
 import type { FoodEntryDetail, FoodFieldOptions } from "@analytics/data"
-import { createFoodRepository } from "@analytics/data"
-import type { FoodCalendarDay, FoodEntry, FoodEntryInsert, FoodEntryUpdate } from "@analytics/domain"
+import { createFoodRepository, createStorageRepository } from "@analytics/data"
+import type {
+  FoodCalendarDay,
+  FoodEntry,
+  FoodEntryImage,
+  FoodEntryImageInsert,
+  FoodEntryInsert,
+  FoodEntryUpdate,
+} from "@analytics/domain"
 import {
   buildFoodCalendarMonth,
   createFoodDuplicateEntryDraft,
@@ -10,8 +17,16 @@ import {
   toggleFoodSelectedDate,
 } from "@analytics/domain"
 
+import { useAuth } from "@/components/auth-provider"
 import { getNativeConfigurationError } from "@/lib/config"
 import { supabase } from "@/lib/supabase"
+
+interface UploadPlaceImageInput {
+  contentType: string
+  data: ArrayBuffer
+  entryId: string
+  fileName?: string | null
+}
 
 interface FoodDiaryContextValue {
   calendarDays: FoodCalendarDay[]
@@ -27,6 +42,7 @@ interface FoodDiaryContextValue {
   goToNextMonth(): void
   goToPreviousMonth(): void
   goToToday(): void
+  insertPlaceImage(input: FoodEntryImageInsert): Promise<FoodEntryImage>
   loadEntryDetail(id: string): Promise<FoodEntryDetail | null>
   loading: boolean
   lookupLocalPlaces(query: string): Promise<FoodEntry[]>
@@ -37,6 +53,7 @@ interface FoodDiaryContextValue {
   setSelectedDate(nextDate: string | null): void
   toggleSelectedDate(nextDate: string): void
   updateEntry(id: string, input: FoodEntryUpdate): Promise<FoodEntry>
+  uploadPlaceImage(input: UploadPlaceImageInput): Promise<{ path: string; publicUrl: string }>
 }
 
 const FoodDiaryContext = createContext<FoodDiaryContextValue | null>(null)
@@ -51,6 +68,8 @@ function getTodayParts() {
 }
 
 export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
   const today = useMemo(() => getTodayParts(), [])
   const [currentYear, setCurrentYear] = useState(today.year)
   const [currentMonth, setCurrentMonth] = useState(today.month)
@@ -69,6 +88,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
 
   const configurationError = getNativeConfigurationError()
   const repository = useMemo(() => (supabase ? createFoodRepository(supabase) : null), [])
+  const storageRepository = useMemo(() => (supabase ? createStorageRepository(supabase) : null), [])
 
   const allEntries = useMemo(() => Object.values(entriesByDate).flat(), [entriesByDate])
   const selectedEntries = useMemo(
@@ -247,6 +267,40 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
     [repository],
   )
 
+  const uploadPlaceImage = useCallback(
+    async ({ contentType, data, entryId, fileName }: UploadPlaceImageInput) => {
+      if (!storageRepository) {
+        throw new Error(configurationError ?? "Native configuration is incomplete.")
+      }
+
+      return storageRepository.uploadFoodPlaceImage({
+        entryId,
+        fileName,
+        contentType,
+        file: data,
+      })
+    },
+    [configurationError, storageRepository],
+  )
+
+  const insertPlaceImage = useCallback(
+    async (input: FoodEntryImageInsert) => {
+      if (!repository) {
+        throw new Error(configurationError ?? "Native configuration is incomplete.")
+      }
+
+      if (!userId) {
+        throw new Error("You must be signed in to add food photos.")
+      }
+
+      return repository.insertEntryImage({
+        ...input,
+        user_id: input.user_id ?? userId,
+      })
+    },
+    [configurationError, repository, userId],
+  )
+
   const goToPreviousMonth = useCallback(() => {
     setSelectedDate(null)
     setCurrentMonth((previous) => {
@@ -295,6 +349,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
       goToNextMonth,
       goToPreviousMonth,
       goToToday,
+      insertPlaceImage,
       loadEntryDetail,
       loading,
       lookupLocalPlaces,
@@ -305,6 +360,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
       setSelectedDate,
       toggleSelectedDate,
       updateEntry,
+      uploadPlaceImage,
     }),
     [
       calendarDays,
@@ -320,6 +376,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
       goToNextMonth,
       goToPreviousMonth,
       goToToday,
+      insertPlaceImage,
       loadEntryDetail,
       loading,
       lookupLocalPlaces,
@@ -328,6 +385,7 @@ export function FoodDiaryProvider({ children }: { children: React.ReactNode }) {
       selectedDate,
       selectedEntries,
       updateEntry,
+      uploadPlaceImage,
     ],
   )
 

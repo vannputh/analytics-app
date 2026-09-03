@@ -332,4 +332,42 @@ describe("food repository services", () => {
     assert.equal(suggestions[0]?.name, "Rice House")
     assert.equal(fake.tables.food_entries.some((entry) => entry.id === "entry-2"), false)
   })
+
+  it("unsets other primary flags when inserting a primary food image", async () => {
+    const fake = createFakeClient({
+      food_entries: [
+        {
+          id: "entry-1",
+          name: "Rice House",
+          visit_date: "2026-03-11",
+        },
+      ],
+      food_entry_images: [
+        {
+          id: "image-1",
+          food_entry_id: "entry-1",
+          image_url: "https://example.com/old.jpg",
+          storage_path: "entry-1/place_1.jpg",
+          is_primary: true,
+          caption: null,
+        },
+      ],
+    })
+    const repository = createFoodRepository(fake.client)
+
+    const inserted = await repository.insertEntryImage({
+      id: "image-2",
+      food_entry_id: "entry-1",
+      image_url: "https://example.com/new.jpg",
+      storage_path: "entry-1/place_2.jpg",
+      is_primary: true,
+      caption: null,
+    })
+
+    const previous = fake.tables.food_entry_images.find((image) => image.id === "image-1")
+
+    assert.equal(inserted.is_primary, true)
+    assert.equal(inserted.image_url, "https://example.com/new.jpg")
+    assert.equal(previous?.is_primary, false)
+  })
 })
